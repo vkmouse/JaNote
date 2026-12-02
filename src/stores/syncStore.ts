@@ -79,6 +79,8 @@ async function applyPullEvent(event: PullEvent): Promise<void> {
       name: catPayload.name || "Untitled",
       type: catPayload.type || "EXPENSE",
       sortOrder: catPayload.sort_order,
+      icon: catPayload.icon ?? null,
+      color: catPayload.color ?? null,
       version: event.version,
       is_deleted: 0,
     });

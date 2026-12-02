@@ -120,6 +120,8 @@ export interface Category {
   name: string;
   type: string;
   sort_order: number;
+  icon: string | null;
+  color: string | null;
   version: number;
   is_deleted: number;
 }

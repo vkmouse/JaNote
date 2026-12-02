@@ -19,6 +19,8 @@ export interface Category {
   name: string;
   type: EntryType;
   sortOrder: number;
+  icon?: string | null;
+  color?: string | null;
   version: number;
   is_deleted: number;
 }
@@ -156,6 +158,8 @@ export interface CategoryPayload {
   name: string;
   type: EntryType;
   sort_order: number;
+  icon?: string | null;
+  color?: string | null;
 }
 
 export interface TransactionPayload {

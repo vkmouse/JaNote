@@ -36,6 +36,23 @@ export async function insertSyncEvent(
     .run();
 }
 
+/**
+ * 與 insertSyncEvent 相同的 INSERT，但回傳尚未執行的 prepared statement，
+ * 讓呼叫端能和實體表的 UPDATE 放進同一個 DB.batch（D1 的 batch 是交易式）。
+ */
+export function prepareInsertSyncEvent(
+  userId: string,
+  mutationId: string,
+  entityType: string,
+  entityId: string,
+  payload: string | null,
+  DB: D1Database,
+): D1PreparedStatement {
+  return DB.prepare(
+    "INSERT INTO sync_events (user_id, mutation_id, entity_type, entity_id, payload) VALUES (?, ?, ?, ?, ?)",
+  ).bind(userId, mutationId, entityType, entityId, payload);
+}
+
 export async function getPullEvents(
   userId: string,
   lastCursor: number,

@@ -25,6 +25,9 @@ export async function postCategory(
   const type = payloadObject?.type;
   const sort_order = payloadObject?.sort_order;
   const payloadUserId = payloadObject?.user_id;
+  // icon、color 後端不驗證（避免後端拒絕造成本地分類回滾），沒帶就存 NULL
+  const icon = payloadObject?.icon ?? null;
+  const color = payloadObject?.color ?? null;
 
   // 驗證 event.base_version 必須為 0
   if (event.base_version !== 0) {
@@ -76,6 +79,8 @@ export async function postCategory(
     name,
     type,
     sort_order,
+    icon,
+    color,
     newVersion,
     DB,
   );
@@ -90,6 +95,8 @@ export async function postCategory(
       name,
       type,
       sort_order,
+      icon,
+      color,
     }),
   });
   await insertSyncEvent(
@@ -117,6 +124,9 @@ export async function putCategory(
   const type = payloadObject?.type;
   const sort_order = payloadObject?.sort_order;
   const payloadUserId = payloadObject?.user_id;
+  // icon、color 後端不驗證（避免後端拒絕造成本地分類回滾），沒帶就存 NULL
+  const icon = payloadObject?.icon ?? null;
+  const color = payloadObject?.color ?? null;
 
   // 驗證 event.payload.user_id 中的 user_id 是否與 Token 的相同
   if (payloadUserId && payloadUserId !== userId) {
@@ -163,6 +173,8 @@ export async function putCategory(
     name,
     type,
     sort_order,
+    icon,
+    color,
     newVersion,
     DB,
   );
@@ -177,6 +189,8 @@ export async function putCategory(
       name,
       type,
       sort_order,
+      icon,
+      color,
     }),
   });
   await insertSyncEvent(
