@@ -8,14 +8,25 @@ const props = withDefaults(
     swipeable?: boolean;
     deleteOnly?: boolean;
     copyable?: boolean;
+    /** 顯示「排序」按鈕（分類管理用） */
+    sortable?: boolean;
+    /** 「刪除」按鈕停用（分類管理的「其他」用） */
+    deleteDisabled?: boolean;
   }>(),
-  { swipeable: false, deleteOnly: false, copyable: false }
+  {
+    swipeable: false,
+    deleteOnly: false,
+    copyable: false,
+    sortable: false,
+    deleteDisabled: false,
+  }
 );
 
 const emit = defineEmits<{
   (e: "delete"): void;
   (e: "edit"): void;
   (e: "copy"): void;
+  (e: "sort"): void;
   (e: "item-click"): void;
 }>();
 
@@ -25,9 +36,12 @@ const itemId = Symbol();
 
 // ── Swipe state ──────────────────────────────────────────────────────────────
 const ACTION_WIDTH = 72;
-// 按鈕數量：delete 一定有，edit 在 deleteOnly 時隱藏，copy 由 copyable 決定
+// 按鈕數量：delete 一定有，edit 在 deleteOnly 時隱藏，copy 由 copyable 決定，sort 由 sortable 決定
 const actionCount = computed(
-  () => (props.deleteOnly ? 1 : 2) + (props.copyable ? 1 : 0)
+  () =>
+    (props.deleteOnly ? 1 : 2) +
+    (props.copyable ? 1 : 0) +
+    (props.sortable ? 1 : 0)
 );
 const buttonWidth = computed(() => actionCount.value * ACTION_WIDTH);
 const DIRECTION_LOCK_THRESHOLD = 8;
@@ -167,8 +181,17 @@ function onEditClick() {
   groupContext?.closeAll();
 }
 
+// ── Sort button ──────────────────────────────────────────────────────────────
+function onSortClick() {
+  emit("sort");
+  translateX.value = 0;
+  isOpen.value = false;
+  groupContext?.closeAll();
+}
+
 // ── Delete button ─────────────────────────────────────────────────────────────
 function onDeleteClick() {
+  if (props.deleteDisabled) return;
   emit("delete");
   translateX.value = 0;
   isOpen.value = false;
@@ -186,7 +209,13 @@ function onDeleteClick() {
         <div v-if="!deleteOnly" class="swipe-action swipe-action--edit" @click.stop="onEditClick">
           <span v-html="iconDefault" class="action-icon" />
         </div>
-        <div class="swipe-action swipe-action--delete" @click.stop="onDeleteClick">
+        <div v-if="sortable" class="swipe-action swipe-action--sort" @click.stop="onSortClick">
+          <span class="action-text">排序</span>
+        </div>
+        <div
+          :class="['swipe-action', 'swipe-action--delete', { 'swipe-action--disabled': deleteDisabled }]"
+          @click.stop="onDeleteClick"
+        >
           <span v-html="iconTrash" class="action-icon" />
         </div>
       </div>
@@ -254,8 +283,22 @@ function onDeleteClick() {
   background: #6EBB85;
 }
 
+.swipe-action--sort {
+  background: #7C8DB5;
+}
+
 .swipe-action--delete {
   background: var(--janote-action, #F87171);
+}
+
+.swipe-action--disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.action-text {
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .action-icon {

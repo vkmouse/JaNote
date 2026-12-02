@@ -59,6 +59,18 @@ export const useAssetStore = defineStore("asset", () => {
     return categoryNameMap.value.get(categoryId) ?? "未知分類";
   }
 
+  /** 依 id 找分類（含已刪除、含共享對象的分類） */
+  function findCategory(categoryId: string): Category | undefined {
+    return categories.value.find((c) => c.id === categoryId);
+  }
+
+  /** 顯示用的分類名稱：已刪除加註「（已刪除）」，找不到顯示「未知分類」 */
+  function getCategoryDisplayName(categoryId: string): string {
+    const category = findCategory(categoryId);
+    if (!category) return "未知分類";
+    return category.is_deleted ? `${category.name}（已刪除）` : category.name;
+  }
+
   /** category_id → 分類固定順序 */
   const categoryOrder = computed(
     () => new Map(visibleCategories.value.map((c, i) => [c.id, i])),
@@ -290,6 +302,8 @@ export const useAssetStore = defineStore("asset", () => {
     visibleCategories,
     // actions
     getCategoryName,
+    findCategory,
+    getCategoryDisplayName,
     compareRecords,
     loadRecords,
     loadCategories,

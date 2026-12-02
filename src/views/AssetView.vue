@@ -102,6 +102,8 @@
                 <div class="item-left">
                   <CategoryIcon
                     :category-name="categoryName(record.category_id)"
+                    :icon="assetStore.findCategory(record.category_id)?.icon"
+                    :color="assetStore.findCategory(record.category_id)?.color"
                     color-mode="category"
                   />
                   <div class="item-text">
@@ -136,6 +138,8 @@
                 <div class="item-left">
                   <CategoryIcon
                     :category-name="categoryName(record.category_id)"
+                    :icon="assetStore.findCategory(record.category_id)?.icon"
+                    :color="assetStore.findCategory(record.category_id)?.color"
                     color-mode="category"
                   />
                   <div class="item-text">
@@ -184,7 +188,7 @@ import DonutChart from "../components/DonutChart.vue";
 import type { DonutSlice } from "../components/DonutChart.vue";
 import TypeToggle from "../components/TypeToggle.vue";
 import AssetBottomBar from "../components/AssetBottomBar.vue";
-import CategoryIcon, { getCategoryColor } from "../components/CategoryIcon.vue";
+import CategoryIcon from "../components/CategoryIcon.vue";
 import ListGroup from "../components/ListGroup.vue";
 import ListItem from "../components/ListItem.vue";
 import { useSharedSwipeContext } from "../composables/useSharedSwipeContext";
@@ -196,6 +200,7 @@ import { useAssetStore, startOfDay } from "../stores/assetStore";
 import { useUserStore } from "../stores/userStore";
 import { groupRecordsByDate } from "../utils/groupRecordsByDate";
 import { iconLock } from "../utils/icons";
+import { resolveCategoryColor } from "../utils/categoryIcons";
 import { showLocked, toggleShowLocked } from "../composables/useLockedAssets";
 
 const router = useRouter();
@@ -236,7 +241,7 @@ const snapshotDate = computed(() => {
 const snapshot = computed(() => assetStore.getSnapshot(snapshotDate.value));
 
 const categoryName = (categoryId: string) =>
-  assetStore.getCategoryName(categoryId);
+  assetStore.getCategoryDisplayName(categoryId);
 
 const totalAsset = computed(() =>
   assetStore.visibleCategories.reduce(
@@ -261,7 +266,7 @@ const allocation = computed<AllocationItem[]>(() => {
       id: c.id,
       name: c.name,
       value: snapshot.value[c.id] ?? 0,
-      color: getCategoryColor(c.name),
+      color: resolveCategoryColor(c.color),
     }))
     .filter((item) => item.value > 0);
   const total = items.reduce((sum, item) => sum + item.value, 0);

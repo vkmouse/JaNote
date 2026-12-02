@@ -12,6 +12,7 @@ import iconBus from "../assets/icons/new/icon-bus.svg?raw";
 import iconCat from "../assets/icons/new/icon-cat.svg?raw";
 import iconChartLineUp from "../assets/icons/new/icon-chart-line-up.svg?raw";
 import iconChartNoAxesColumnIncreasing from "../assets/icons/new/icon-chart-no-axes-column-increasing.svg?raw";
+import iconChevronDown from "../assets/icons/new/icon-chevron-down.svg?raw";
 import iconChevronLeft from "../assets/icons/new/icon-chevron-left.svg?raw";
 import iconChevronRight from "../assets/icons/new/icon-chevron-right.svg?raw";
 import iconCoffee from "../assets/icons/new/icon-coffee.svg?raw";
@@ -63,6 +64,7 @@ export {
   iconCat,
   iconChartLineUp,
   iconChartNoAxesColumnIncreasing,
+  iconChevronDown,
   iconChevronLeft,
   iconChevronRight,
   iconCoffee,

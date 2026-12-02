@@ -12,7 +12,8 @@ import type { DonutSlice } from "../components/DonutChart.vue";
 import type { TransactionType } from "../types";
 import ViewModeToggle from "../components/ViewModeToggle.vue";
 import TypeToggle from "../components/TypeToggle.vue";
-import CategoryIcon, { getCategoryColor } from "../components/CategoryIcon.vue";
+import CategoryIcon from "../components/CategoryIcon.vue";
+import { resolveCategoryColor } from "../utils/categoryIcons";
 import NavSearch from "../components/NavSearch.vue";
 import NavSync from "../components/NavSync.vue";
 import { useUserStore } from "../stores/userStore";
@@ -88,10 +89,9 @@ const categorySummaries = computed<CategorySummary[]>(() => {
   const categoryMap = new Map<string, CategorySummary>();
 
   typeFilteredTransactions.value.forEach((transaction) => {
-    const category = transactionStore.visibleCategories.find(
-      (c) => c.id === transaction.category_id,
+    const categoryName = transactionStore.getCategoryDisplayName(
+      transaction.category_id,
     );
-    const categoryName = category?.name || "未知分類";
 
     if (!categoryMap.has(transaction.category_id)) {
       categoryMap.set(transaction.category_id, {
@@ -117,11 +117,15 @@ const totalAmount = computed(() => {
   );
 });
 
+/** 圓餅圖與進度條共用的分類色（讀分類本身的 color，非法時用預設色） */
+const getSummaryColor = (summary: CategorySummary): string =>
+  resolveCategoryColor(transactionStore.findCategory(summary.category_id)?.color);
+
 const donutSlices = computed<DonutSlice[]>(() => {
   return categorySummaries.value.map((summary) => ({
     sliceLabel: summary.category_name,
     sliceValue: summary.total_amount,
-    sliceColor: getCategoryColor(summary.category_name),
+    sliceColor: getSummaryColor(summary),
   }));
 });
 
@@ -140,12 +144,8 @@ function goToSearchByCategory(summary: CategorySummary): void {
   });
 }
 
-const getCategoryName = (categoryId: string): string => {
-  const category = transactionStore.visibleCategories.find(
-    (c) => c.id === categoryId,
-  );
-  return category?.name || "其他";
-};
+const getCategoryName = (categoryId: string): string =>
+  transactionStore.getCategoryDisplayName(categoryId);
 
 const loadTransactions = async () => {
   await transactionStore.loadTransactions();
@@ -284,6 +284,8 @@ watch(
             <div class="item-left">
               <CategoryIcon
                 :category-name="summary.category_name"
+                :icon="transactionStore.findCategory(summary.category_id)?.icon"
+                :color="transactionStore.findCategory(summary.category_id)?.color"
                 color-mode="category"
               />
               <div class="category-info">
@@ -297,7 +299,7 @@ watch(
                         totalAmount > 0
                           ? (summary.total_amount / totalAmount) * 100 + '%'
                           : '0%',
-                      backgroundColor: getCategoryColor(summary.category_name),
+                      backgroundColor: getSummaryColor(summary),
                     }"
                   ></div>
                 </div>

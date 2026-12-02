@@ -4,6 +4,9 @@ import CategoryIcon from "./CategoryIcon.vue";
 
 defineProps<{
   categoryName: string;
+  /** 分類的 icon key、色碼；沒傳時 CategoryIcon 退回名稱對照表 */
+  icon?: string | null;
+  color?: string | null;
   formattedAmount: string;
   type: EntryType;
   modelValue: string;
@@ -19,7 +22,7 @@ defineEmits<{
   <div class="input-section">
     <div class="input-group">
       <label class="label">
-        <CategoryIcon :category-name="categoryName" />
+        <CategoryIcon :category-name="categoryName" :icon="icon" :color="color" />
         <span
           :class="[
             'amount-display',

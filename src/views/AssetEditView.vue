@@ -40,6 +40,8 @@
       <!-- Amount and Asset Name Input -->
       <AmountInput
         :categoryName="selectedCategoryName"
+        :icon="selectedCategory?.icon"
+        :color="selectedCategory?.color"
         :formattedAmount="formattedAmount"
         type="INCOME"
         v-model="assetName"
@@ -95,6 +97,12 @@ watch([selectedCategoryId, assetName], ([categoryId, name]) => {
   isLocked.value =
     !!categoryId && !!name.trim() && isAssetLocked(categoryId, name);
 });
+
+const selectedCategory = computed(() =>
+  selectedCategoryId.value
+    ? assetStore.findCategory(selectedCategoryId.value)
+    : undefined,
+);
 
 const selectedCategoryName = computed(() =>
   selectedCategoryId.value

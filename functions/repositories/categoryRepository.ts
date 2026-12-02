@@ -38,7 +38,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategory[] = [
   { name: "其他", icon: "squares-four", color: "#CCD1D1" },
 ];
 
-/** 收入分類的預設清單（sort_order = 101 + 索引）。 */
+/** 收入分類的預設清單（sort_order = 索引 + 1）。 */
 export const DEFAULT_INCOME_CATEGORIES: DefaultCategory[] = [
   { name: "薪水", icon: "money", color: "#A8D8B9" },
   { name: "獎金", icon: "coin", color: "#F5CBA7" },
@@ -52,7 +52,7 @@ export const DEFAULT_INCOME_CATEGORIES: DefaultCategory[] = [
 
 /**
  * 資產分類的預設清單（type = "ASSET"）。
- * sort_order 從 201 開始，避開 EXPENSE（1~N）與 INCOME（101+）的區段。
+ * sort_order = 索引 + 1，與支出、收入各自從 1 起算。
  */
 export const DEFAULT_ASSET_CATEGORIES: DefaultCategory[] = [
   { name: "國內證券", icon: "candlestick", color: "#45B7D1" },
@@ -61,9 +61,6 @@ export const DEFAULT_ASSET_CATEGORIES: DefaultCategory[] = [
   { name: "約當現金", icon: "coins", color: "#82E0AA" },
   { name: "信託", icon: "bank", color: "#BB8FCE" },
 ];
-
-/** 資產分類 sort_order 的起始值（第 i 個預設分類 = 起始值 + i） */
-export const ASSET_CATEGORY_SORT_ORDER_START = 201;
 
 export async function getCategoryVersion(
   id: string,
@@ -84,7 +81,7 @@ export async function getActiveExpenseCategories(
   DB: D1Database,
 ): Promise<Pick<Category, "id" | "name">[]> {
   const result = await DB.prepare(
-    "SELECT id, name FROM categories WHERE user_id = ? AND type = 'EXPENSE' AND is_deleted = 0 ORDER BY sort_order",
+    "SELECT id, name FROM categories WHERE user_id = ? AND type = 'EXPENSE' AND is_deleted = 0 ORDER BY sort_order, id",
   )
     .bind(userId)
     .all<Pick<Category, "id" | "name">>();
@@ -187,7 +184,7 @@ export async function initializeDefaultCategories(
 
   for (let i = 0; i < incomeCategories.length; i++) {
     const { name, icon, color } = incomeCategories[i];
-    const sort_order = 101 + i;
+    const sort_order = i + 1;
     const id = crypto.randomUUID();
     await createCategory(id, userId, name, "INCOME", sort_order, icon, color, 1, DB);
 
@@ -211,7 +208,7 @@ export async function initializeDefaultCategories(
   const assetCategories = DEFAULT_ASSET_CATEGORIES;
   for (let i = 0; i < assetCategories.length; i++) {
     const { name, icon, color } = assetCategories[i];
-    const sort_order = ASSET_CATEGORY_SORT_ORDER_START + i;
+    const sort_order = i + 1;
     const id = crypto.randomUUID();
     await createCategory(id, userId, name, "ASSET", sort_order, icon, color, 1, DB);
 

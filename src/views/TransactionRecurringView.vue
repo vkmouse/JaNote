@@ -50,7 +50,13 @@
               @click="isViewingShared && goToSearchByRecurring(item)"
             >
               <div class="item-icon">
-                <CategoryIcon :category-name="getCategoryNameById(item.category_id)" color-mode="type" :entry-type="item.type" />
+                <CategoryIcon
+                  :category-name="getCategoryNameById(item.category_id)"
+                  :icon="transactionStore.findCategory(item.category_id)?.icon"
+                  :color="transactionStore.findCategory(item.category_id)?.color"
+                  color-mode="type"
+                  :entry-type="item.type"
+                />
               </div>
               <div class="item-body">
                 <span class="item-name">{{
@@ -109,10 +115,16 @@
               :class="{ 'recurring-item--readonly': isViewingShared }"
             >
               <div class="item-icon">
-                <CategoryIcon :category-name="getBudgetCategoryName(item.category_ids)" color-mode="type" :entry-type="item.type" />
+                <CategoryIcon
+                  :category-name="getBudgetCategoryName(item.category_ids)"
+                  :icon="getBudgetCategory(item.category_ids)?.icon"
+                  :color="getBudgetCategory(item.category_ids)?.color"
+                  color-mode="type"
+                  :entry-type="item.type"
+                />
               </div>
               <div class="item-body">
-                <span class="item-name">{{ item.name }}</span>
+                <span class="item-name">{{ getBudgetTitle(item) }}</span>
                 <span class="item-recurrence">每月</span>
               </div>
               <div class="item-right">
@@ -171,7 +183,7 @@ import { useUserStore } from "../stores/userStore";
 import ConfirmModal from "../components/ConfirmModal.vue";
 import ListGroup from "../components/ListGroup.vue";
 import ListItem from "../components/ListItem.vue";
-import type { TransactionType, RecurringTransaction } from "../types";
+import type { TransactionType, RecurringTransaction, RecurringBudget } from "../types";
 import { iconDollarCircle, iconPiggyBank } from "../utils/icons";
 import { useSharedSwipeContext } from "../composables/useSharedSwipeContext";
 import { useDeleteConfirm } from "../composables/useDeleteConfirm";
@@ -205,15 +217,28 @@ const filteredRecurringBudgets = computed(() =>
 
 // ── Helpers ────────────────────────────────────────────────
 function getCategoryNameById(id: string): string {
-  return (
-    transactionStore.visibleCategories.find((c) => c.id === id)?.name ?? "其他"
-  );
+  return transactionStore.getCategoryDisplayName(id);
+}
+
+/** 預算只有恰好一個分類時回傳該分類 id，否則回傳 undefined */
+function getSingleBudgetCategoryId(categoryIds: string): string | undefined {
+  const ids = categoryIds.split(",").filter(Boolean);
+  return ids.length === 1 ? ids[0] : undefined;
+}
+
+function getBudgetCategory(categoryIds: string) {
+  return transactionStore.findCategory(getSingleBudgetCategoryId(categoryIds));
 }
 
 function getBudgetCategoryName(categoryIds: string): string {
-  const ids = categoryIds.split(",").filter(Boolean);
-  if (ids.length === 1) return getCategoryNameById(ids[0]!);
-  return "其他";
+  const id = getSingleBudgetCategoryId(categoryIds);
+  return id ? getCategoryNameById(id) : "其他";
+}
+
+/** 單一分類的固定預算顯示分類現名；多分類才用儲存的 name */
+function getBudgetTitle(item: RecurringBudget): string {
+  const id = getSingleBudgetCategoryId(item.category_ids);
+  return id ? getCategoryNameById(id) : item.name;
 }
 
 function onItemClick(type: "TRANSACTION" | "BUDGET", id: string): void {

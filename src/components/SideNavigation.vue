@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from "vue-router";
-import { iconDollarCircle, iconPieChart } from "../utils/icons";
+import { iconDollarCircle, iconPieChart, iconTag } from "../utils/icons";
 
 interface Props {
   isOpen?: boolean;
@@ -19,6 +19,7 @@ const route = useRoute();
 const navItems = [
   { to: "/transactions", label: "記帳管理", icon: iconDollarCircle },
   { to: "/assets", label: "資產管理", icon: iconPieChart },
+  { to: "/categories", label: "分類管理", icon: iconTag },
 ];
 
 const isActive = (path: string) => route.path.startsWith(path);

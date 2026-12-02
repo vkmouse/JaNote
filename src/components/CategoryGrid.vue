@@ -46,7 +46,11 @@ function handleClick(category: Category): void {
       @click="handleClick(category)"
     >
       <div class="category-icon-wrapper">
-          <CategoryIcon :category-name="category.name" />
+          <CategoryIcon
+            :category-name="category.name"
+            :icon="category.icon"
+            :color="category.color"
+          />
         </div>
       <span class="category-label">{{ category.name }}</span>
     </button>

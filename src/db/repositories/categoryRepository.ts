@@ -3,7 +3,9 @@ import type { Category } from "../../types";
 
 async function getAll(): Promise<Category[]> {
   const all = await db.categories.toArray();
-  return all.sort((a, b) => a.sortOrder - b.sortOrder);
+  return all.sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
+  );
 }
 
 async function getById(id: string): Promise<Category | undefined> {

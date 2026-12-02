@@ -81,9 +81,18 @@ import {
   iconCoins,
   iconBank,
 } from "../utils/icons";
+import {
+  DEFAULT_CATEGORY_COLOR,
+  resolveCategoryColor,
+  resolveCategoryIcon,
+} from "../utils/categoryIcons";
 
 const props = defineProps<{
   categoryName: string;
+  /** 分類的 icon key；有值時優先於名稱對照表 */
+  icon?: string | null;
+  /** 分類的色碼；有值時優先於名稱對照表 */
+  color?: string | null;
   colorMode?: "category" | "type";
   entryType?: EntryType;
 }>();
@@ -124,12 +133,21 @@ const categoryIconMap: Record<string, string> = {
   信託: iconBank,
 };
 
-const iconSvg = computed(
-  () => categoryIconMap[props.categoryName] ?? iconSquaresFour,
-);
+const iconSvg = computed(() => {
+  if (props.icon) return resolveCategoryIcon(props.icon);
+  return categoryIconMap[props.categoryName] ?? iconSquaresFour;
+});
+
+/** 分類色：有傳 color 用 color（含格式保底），否則退回名稱對照表 */
+const categoryColor = computed<string | undefined>(() => {
+  if (props.color) return resolveCategoryColor(props.color);
+  return categoryColorMap[props.categoryName];
+});
 
 const bgColor = computed<string | undefined>(() => {
-  if (props.colorMode === "category") return getCategoryColor(props.categoryName) + "4D";
+  if (props.colorMode === "category") {
+    return (categoryColor.value ?? DEFAULT_CATEGORY_COLOR) + "4D";
+  }
   if (props.colorMode === "type") {
     return props.entryType === "INCOME"
       ? "var(--janote-income-light)"
@@ -145,9 +163,8 @@ const borderStyle = computed<string | undefined>(() => {
       : "2px solid var(--janote-expense)";
   }
   if (props.colorMode === "category") {
-    const color = categoryColorMap[props.categoryName];
-    if (!color) return undefined;
-    return `2px solid ${color}`;
+    if (!categoryColor.value) return undefined;
+    return `2px solid ${categoryColor.value}`;
   }
   return undefined;
 });

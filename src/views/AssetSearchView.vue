@@ -78,6 +78,8 @@
                 <div class="item-left">
                   <CategoryIcon
                     :category-name="categoryName(record.category_id)"
+                    :icon="assetStore.findCategory(record.category_id)?.icon"
+                    :color="assetStore.findCategory(record.category_id)?.color"
                     color-mode="category"
                   />
                   <div class="item-text">
@@ -180,7 +182,7 @@ const showFilterModal = ref(false);
 const isViewingShared = computed(() => userStore.isViewingShared);
 
 const categoryName = (categoryId: string) =>
-  assetStore.getCategoryName(categoryId);
+  assetStore.getCategoryDisplayName(categoryId);
 
 const searchResults = computed(() => {
   if (!hasAnyFilter.value) return [];

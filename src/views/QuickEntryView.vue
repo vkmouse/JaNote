@@ -72,6 +72,8 @@
                 <div class="item-left">
                   <CategoryIcon
                     :category-name="getCategoryName(draft.category_id)"
+                    :icon="transactionStore.findCategory(draft.category_id)?.icon"
+                    :color="transactionStore.findCategory(draft.category_id)?.color"
                     color-mode="type"
                     entry-type="EXPENSE"
                   />
@@ -381,10 +383,7 @@ const groupedDrafts = computed<DraftGroup[]>(() => {
 
 function getCategoryName(categoryId: string | null): string {
   if (!categoryId) return "其他";
-  const category = transactionStore.visibleCategories.find(
-    (c) => c.id === categoryId,
-  );
-  return category?.name || "其他";
+  return transactionStore.getCategoryDisplayName(categoryId);
 }
 
 function openDraft(draft: ExpenseDraft) {
@@ -393,13 +392,18 @@ function openDraft(draft: ExpenseDraft) {
     removeDraft(userStore.currentUserId, draft.draft_id);
   });
 
+  // 草稿的分類若已不在可選分類中（已刪除或不存在），預填為未選，避免存出指向已刪分類的交易
+  const categoryStillAvailable = transactionStore.visibleCategories.some(
+    (c) => c.id === draft.category_id,
+  );
+
   router.push({
     name: "transaction-new",
     state: {
       prefill: {
         note: draft.note,
         amount: draft.amount,
-        category_id: draft.category_id,
+        category_id: categoryStillAvailable ? draft.category_id : null,
         date: draft.date,
       },
     },

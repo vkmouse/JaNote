@@ -11,6 +11,9 @@ import AssetView from "../views/AssetView.vue";
 import AssetTrendView from "../views/AssetTrendView.vue";
 import AssetEditView from "../views/AssetEditView.vue";
 import AssetSearchView from "../views/AssetSearchView.vue";
+import CategoryManageView from "../views/CategoryManageView.vue";
+import CategoryEditView from "../views/CategoryEditView.vue";
+import CategoryMoveView from "../views/CategoryMoveView.vue";
 
 
 const router = createRouter({
@@ -93,6 +96,18 @@ const router = createRouter({
     { path: "/assets/search", name: "asset-search", component: AssetSearchView },
     { path: "/assets/new", name: "asset-new", component: AssetEditView },
     { path: "/assets/:id/edit", name: "asset-edit", component: AssetEditView },
+    { path: "/categories", name: "categories", component: CategoryManageView },
+    { path: "/categories/new", name: "category-new", component: CategoryEditView },
+    {
+      path: "/categories/:id/edit",
+      name: "category-edit",
+      component: CategoryEditView,
+    },
+    {
+      path: "/categories/:id/move",
+      name: "category-move",
+      component: CategoryMoveView,
+    },
   ],
 });
 

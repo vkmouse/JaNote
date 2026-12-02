@@ -64,6 +64,8 @@
       <!-- Amount and Notes / Budget Name Input -->
       <AmountInput
         :categoryName="displayCategoryName"
+        :icon="displayCategory?.icon"
+        :color="displayCategory?.color"
         :formattedAmount="formattedAmount"
         :type="transactionType"
         :modelValue="isBudget ? budgetName : notes"
@@ -180,19 +182,21 @@ const canSave = computed(() => {
   return !!(selectedCategoryId.value && amount.value && parseFloat(amount.value) !== 0);
 });
 
-const displayCategoryName = computed(() => {
+// 預覽圖示對應的分類 id：預算只在恰好選一個分類時有值；未選時為空字串
+const displayCategoryId = computed(() => {
   if (isBudget.value) {
-    if (selectedCategoryIds.value.length === 1) {
-      const cat = transactionStore.visibleCategories.find(
-        (c) => c.id === selectedCategoryIds.value[0],
-      );
-      return cat?.name ?? "其他";
-    }
-    return "其他";
+    return selectedCategoryIds.value.length === 1 ? selectedCategoryIds.value[0]! : "";
   }
-  const cat = transactionStore.visibleCategories.find((c) => c.id === selectedCategoryId.value);
-  return cat?.name || "其他";
+  return selectedCategoryId.value;
 });
+
+const displayCategory = computed(() => transactionStore.findCategory(displayCategoryId.value));
+
+const displayCategoryName = computed(() =>
+  displayCategoryId.value
+    ? transactionStore.getCategoryDisplayName(displayCategoryId.value)
+    : "其他",
+);
 
 const formattedDate = computed(() => {
   const date = new Date(currentDate.value);

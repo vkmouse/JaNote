@@ -89,6 +89,7 @@
               <div class="item-left">
                 <CategoryIcon
                   :category-name="getCategoryName(transaction.category_id)"
+                  :icon="transactionStore.findCategory(transaction.category_id)?.icon"
                   color-mode="type"
                   :entry-type="transaction.type"
                 />
@@ -277,12 +278,8 @@ const loadCategories = async () => {
   await transactionStore.loadCategories();
 };
 
-const getCategoryName = (categoryId: string): string => {
-  const category = transactionStore.visibleCategories.find(
-    (c) => c.id === categoryId,
-  );
-  return category?.name || "其他";
-};
+const getCategoryName = (categoryId: string): string =>
+  transactionStore.getCategoryDisplayName(categoryId);
 
 const editTransaction = (id: string) => {
   if (isViewingShared.value) return;

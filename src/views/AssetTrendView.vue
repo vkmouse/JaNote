@@ -80,7 +80,12 @@
                 @keydown.space.prevent="toggleCategory(row.id)"
               >
                 <div class="item-left">
-                  <CategoryIcon :category-name="row.name" color-mode="category" />
+                  <CategoryIcon
+                    :category-name="row.name"
+                    :icon="row.icon"
+                    :color="row.color"
+                    color-mode="category"
+                  />
                   <span class="category-name">{{ row.name }}</span>
                 </div>
                 <div class="item-right">
@@ -117,7 +122,8 @@ import NavAvatar from "../components/NavAvatar.vue";
 import YearPicker from "../components/YearPicker.vue";
 import AssetBottomBar from "../components/AssetBottomBar.vue";
 import AssetTrendChart from "../components/AssetTrendChart.vue";
-import CategoryIcon, { getCategoryColor } from "../components/CategoryIcon.vue";
+import CategoryIcon from "../components/CategoryIcon.vue";
+import { resolveCategoryColor } from "../utils/categoryIcons";
 import ListGroup from "../components/ListGroup.vue";
 import ListItem from "../components/ListItem.vue";
 import { useAssetStore, startOfDay } from "../stores/assetStore";
@@ -205,7 +211,7 @@ const prevPoint = computed<MonthPoint>(() => (safeIndex.value > 0 ? points.value
 const totalLabel = computed(() => (showLocked.value ? "總資產" : "可動用資產"));
 const seriesLabel = computed(() => activeCategory.value?.name ?? totalLabel.value);
 const seriesColor = computed(() =>
-  activeCategory.value ? getCategoryColor(activeCategory.value.name) : "var(--janote-income)",
+  activeCategory.value ? resolveCategoryColor(activeCategory.value.color) : "var(--janote-income)",
 );
 
 function valueOf(p: MonthPoint | undefined): number {
@@ -248,7 +254,8 @@ const categoryRows = computed(() =>
     return {
       id: c.id,
       name: c.name,
-      color: getCategoryColor(c.name),
+      icon: c.icon,
+      color: resolveCategoryColor(c.color),
       value,
       delta: buildDelta(value, prev),
       selected: activeCategory.value?.id === c.id,

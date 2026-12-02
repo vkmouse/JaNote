@@ -90,11 +90,13 @@
             <div class="item-left">
               <CategoryIcon
                 :category-name="getBudgetCategoryName(budget)"
+                :icon="getBudgetCategory(budget)?.icon"
+                :color="getBudgetCategory(budget)?.color"
                 color-mode="type"
                 :entry-type="transactionType"
               />
               <div class="category-info">
-                <div class="category-name">{{ budget.name }}</div>
+                <div class="category-name">{{ getBudgetTitle(budget) }}</div>
                 <div class="progress-row">
                   <div class="progress-bar-track">
                     <div
@@ -249,13 +251,23 @@ const budgetKeyRange = computed(() => {
 
 // ── Category helpers ───────────────────────────────────────
 
+/** 預算只有恰好一個分類時回傳該分類，否則回傳 undefined（含已刪除分類） */
+function getBudgetCategory(budget: Budget) {
+  const ids = budget.category_ids.split(",").filter(Boolean);
+  return ids.length === 1 ? transactionStore.findCategory(ids[0]) : undefined;
+}
+
 function getBudgetCategoryName(budget: Budget): string {
   const ids = budget.category_ids.split(",").filter(Boolean);
-  if (ids.length === 1) {
-    const cat = transactionStore.visibleCategories.find((c) => c.id === ids[0]);
-    return cat?.name ?? "其他";
-  }
+  if (ids.length === 1) return transactionStore.getCategoryDisplayName(ids[0]);
   return "其他";
+}
+
+/** 單一分類的預算顯示分類現名；多分類才用儲存的 name */
+function getBudgetTitle(budget: Budget): string {
+  const ids = budget.category_ids.split(",").filter(Boolean);
+  if (ids.length === 1) return transactionStore.getCategoryDisplayName(ids[0]);
+  return budget.name;
 }
 
 function getActualForBudget(budget: Budget): number {
