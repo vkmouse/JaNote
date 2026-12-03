@@ -160,6 +160,8 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  /* 手機瀏覽器網址列會讓 100vh 比可視高度高，底部按鈕被推出畫面；支援時改用動態視窗高度 */
+  height: 100dvh;
   background: var(--bg-page);
   overflow: hidden;
 }
@@ -170,6 +172,13 @@ onMounted(async () => {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+}
+
+/* 儲存鈕固定貼在底部：高螢幕多出的空間留在名稱區塊與按鈕之間，三個區塊維持緊鄰；
+   底部留白與其他頁面的底部操作列一致（24px） */
+.bottom-action {
+  margin-top: auto;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
 
 /* 圖示區塊：固定高度的視窗，圖示再多也只在區塊內捲動，不推動下方 */
