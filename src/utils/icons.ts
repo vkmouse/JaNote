@@ -51,6 +51,8 @@ import iconCoins from "../assets/icons/new/icon-coins.svg?raw";
 import iconBank from "../assets/icons/new/icon-bank.svg?raw";
 import iconCopy from "../assets/icons/new/icon-copy.svg?raw";
 import iconLock from "../assets/icons/new/icon-lock.svg?raw";
+import iconCheck from "../assets/icons/new/icon-check.svg?raw";
+import iconArrowsUpDown from "../assets/icons/new/icon-arrows-up-down.svg?raw";
 
 export {
   iconDefault,
@@ -103,4 +105,6 @@ export {
   iconBank,
   iconCopy,
   iconLock,
+  iconCheck,
+  iconArrowsUpDown,
 };

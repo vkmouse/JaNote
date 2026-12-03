@@ -11,40 +11,25 @@
           isSorting ? `排序${typeLabel}分類` : "分類管理"
         }}</span>
       </template>
-      <template #right>
-        <template v-if="isSorting">
-          <button
-            class="nav-icon-btn nav-icon-btn--up"
-            :disabled="!canMoveUp"
-            aria-label="上移"
-            @click="moveSelected(-1)"
-          >
-            <span v-html="iconChevronDown"></span>
-          </button>
-          <button
-            class="nav-icon-btn"
-            :disabled="!canMoveDown"
-            aria-label="下移"
-            @click="moveSelected(1)"
-          >
-            <span v-html="iconChevronDown"></span>
-          </button>
-          <button class="nav-text-btn" @click="finishSort">完成</button>
-        </template>
-        <button
-          v-else
-          class="nav-text-btn"
-          :disabled="isViewingShared"
-          @click="goToNew"
-        >
-          新增
-        </button>
-      </template>
+      <template v-if="!isSorting" #right><NavSync /><NavAvatar /></template>
     </TopNavigation>
 
     <div class="page-content page">
-      <div class="tabs-section">
-        <CategoryTypeTabs v-model="activeType" :disabled="isSorting" />
+      <!-- 左：記帳／資產徽章；右：支出／收入切換（資產不分收支） -->
+      <div class="header-section">
+        <button
+          type="button"
+          :class="['page-badge', isAsset ? 'asset-badge' : 'transaction-badge']"
+          :disabled="isSorting"
+          @click="toggleAsset"
+        >
+          <span
+            class="page-badge-icon"
+            v-html="isAsset ? iconPieChart : iconDollarCircle"
+          ></span>
+          <span class="page-badge-label">{{ isAsset ? "資產" : "記帳" }}</span>
+        </button>
+        <TypeToggle v-if="!isAsset" v-model="activeType" :disabled="isSorting" />
       </div>
 
       <p v-if="isViewingShared" class="shared-hint">
@@ -53,6 +38,12 @@
 
       <div v-if="displayList.length > 0" class="category-list">
         <ListGroup>
+          <template #header-left>
+            <span class="group-title">{{ typeLabel }}分類</span>
+          </template>
+          <template #header-right>
+            <span class="group-count">{{ displayList.length }} 個</span>
+          </template>
           <ListItem
             v-for="category in displayList"
             :key="category.id"
@@ -89,6 +80,16 @@
       </div>
       <p v-else class="empty-text">暫無分類</p>
     </div>
+
+    <CategoryBottomBar
+      :sorting="isSorting"
+      :can-move-up="canMoveUp"
+      :can-move-down="canMoveDown"
+      :add-disabled="isViewingShared"
+      @add="goToNew"
+      @move="moveSelected"
+      @done="finishSort"
+    />
 
     <!-- 刪除二次確認（沒有任何關聯時） -->
     <ConfirmModal
@@ -160,7 +161,10 @@ import type { RouteLocationNormalized } from "vue-router";
 import TopNavigation from "../components/TopNavigation.vue";
 import NavBack from "../components/NavBack.vue";
 import NavMenu from "../components/NavMenu.vue";
-import CategoryTypeTabs from "../components/CategoryTypeTabs.vue";
+import NavSync from "../components/NavSync.vue";
+import NavAvatar from "../components/NavAvatar.vue";
+import TypeToggle from "../components/TypeToggle.vue";
+import CategoryBottomBar from "../components/CategoryBottomBar.vue";
 import CategoryIcon from "../components/CategoryIcon.vue";
 import ListGroup from "../components/ListGroup.vue";
 import ListItem from "../components/ListItem.vue";
@@ -170,8 +174,8 @@ import { useUserStore } from "../stores/userStore";
 import { useTransactionStore } from "../stores/transactionStore";
 import { useCategoryStore } from "../stores/categoryStore";
 import type { CategoryUsage } from "../stores/categoryStore";
-import { iconChevronDown, iconLock } from "../utils/icons";
-import type { Category, EntryType } from "../types";
+import { iconDollarCircle, iconLock, iconPieChart } from "../utils/icons";
+import type { Category, EntryType, TransactionType } from "../types";
 
 const router = useRouter();
 const route = useRoute();
@@ -198,6 +202,20 @@ const typeLabel = computed(() => TYPE_LABELS[activeType.value]);
 watch(activeType, (type) => {
   router.replace({ query: { type } });
 });
+
+const isAsset = computed(() => activeType.value === "ASSET");
+/** 從資產切回記帳時，回到原本看的支出或收入 */
+let lastTransactionType: TransactionType =
+  activeType.value === "INCOME" ? "INCOME" : "EXPENSE";
+
+function toggleAsset(): void {
+  if (activeType.value === "ASSET") {
+    activeType.value = lastTransactionType;
+  } else {
+    lastTransactionType = activeType.value;
+    activeType.value = "ASSET";
+  }
+}
 
 // ── 列表 ────────────────────────────────────────────────────
 /** 目前類型、未刪除的分類（transactionStore 已依 sortOrder、id 排序） */
@@ -397,6 +415,7 @@ onMounted(async () => {
 .category-page {
   display: flex;
   flex-direction: column;
+  min-height: 100vh;
 }
 
 .nav-title {
@@ -408,59 +427,35 @@ onMounted(async () => {
   text-overflow: ellipsis;
 }
 
-.nav-text-btn {
-  padding: 6px 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.nav-text-btn:disabled {
-  color: var(--text-disabled);
-  cursor: default;
-}
-
-.nav-icon-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.nav-icon-btn:disabled {
-  color: var(--text-disabled);
-  cursor: default;
-}
-
-.nav-icon-btn :deep(svg) {
-  width: 24px;
-  height: 24px;
-}
-
-/* 沒有向上的箭頭 SVG，用向下箭頭靜態旋轉 180 度 */
-.nav-icon-btn--up :deep(svg) {
-  transform: rotate(180deg);
-}
-
 .page-content {
   flex: 1;
   background: var(--bg-page);
-  padding-bottom: 100px;
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
 }
 
-.tabs-section {
-  padding: 12px 16px;
+.header-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  padding: 13px 12px;
+}
+
+.page-badge:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.group-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.group-count {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
 .shared-hint {
@@ -477,11 +472,11 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 16px;
+  padding: 16px;
   background: var(--bg-page);
-  /* 排序時移動後捲動，避免選中列被固定導覽列遮住 */
+  /* 排序時移動後捲動，避免選中列被固定導覽列、底部操作列遮住 */
   scroll-margin-top: 72px;
-  scroll-margin-bottom: 24px;
+  scroll-margin-bottom: calc(120px + env(safe-area-inset-bottom));
 }
 
 .category-row--selected {
@@ -491,7 +486,7 @@ onMounted(async () => {
 .category-name {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--text-primary);
   word-break: break-word;

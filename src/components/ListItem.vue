@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, inject, watch } from "vue";
 import { listGroupKey } from "../composables/useSharedSwipeContext";
-import { iconTrash, iconDefault, iconCopy } from "../utils/icons";
+import { iconTrash, iconDefault, iconCopy, iconArrowsUpDown } from "../utils/icons";
 
 const props = withDefaults(
   defineProps<{
@@ -209,8 +209,13 @@ function onDeleteClick() {
         <div v-if="!deleteOnly" class="swipe-action swipe-action--edit" @click.stop="onEditClick">
           <span v-html="iconDefault" class="action-icon" />
         </div>
-        <div v-if="sortable" class="swipe-action swipe-action--sort" @click.stop="onSortClick">
-          <span class="action-text">排序</span>
+        <div
+          v-if="sortable"
+          class="swipe-action swipe-action--sort"
+          aria-label="排序"
+          @click.stop="onSortClick"
+        >
+          <span v-html="iconArrowsUpDown" class="action-icon" />
         </div>
         <div
           :class="['swipe-action', 'swipe-action--delete', { 'swipe-action--disabled': deleteDisabled }]"
@@ -294,11 +299,6 @@ function onDeleteClick() {
 .swipe-action--disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-.action-text {
-  font-size: 14px;
-  font-weight: 600;
 }
 
 .action-icon {

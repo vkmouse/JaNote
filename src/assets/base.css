@@ -236,6 +236,12 @@ a {
   border-color: var(--janote-income);
 }
 
+.asset-badge {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+}
+
 .recurring-badge-inactive {
   background: var(--badge-neutral-bg);
   color: var(--badge-neutral-text);
