@@ -131,13 +131,6 @@ const drawerOpen = inject<Ref<boolean>>("sideDrawerOpen");
   height: 50px;
 }
 
-.add-btn:disabled {
-  color: #fff;
-  opacity: 0.35;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
 .capsule-icon {
   display: flex;
 }

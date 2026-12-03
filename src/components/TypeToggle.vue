@@ -6,10 +6,8 @@ withDefaults(
     rightLabel?: string;
     leftValue?: any;
     rightValue?: any;
-    disabled?: boolean;
   }>(),
   {
-    disabled: false,
     leftLabel: "支出",
     rightLabel: "收入",
     leftValue: "EXPENSE",
@@ -29,7 +27,6 @@ defineEmits<{ "update:modelValue": [value: any] }>();
           active: modelValue === leftValue,
         },
       ]"
-      :disabled="disabled"
       @click="$emit('update:modelValue', leftValue)"
     >
       {{ leftLabel }}
@@ -41,7 +38,6 @@ defineEmits<{ "update:modelValue": [value: any] }>();
           active: modelValue === rightValue,
         },
       ]"
-      :disabled="disabled"
       @click="$emit('update:modelValue', rightValue)"
     >
       {{ rightLabel }}
@@ -70,11 +66,6 @@ defineEmits<{ "update:modelValue": [value: any] }>();
   cursor: pointer;
   transition: all 0.2s;
   min-width: 38px;
-}
-
-.toggle-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .toggle-btn:first-child.active {

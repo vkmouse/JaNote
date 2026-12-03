@@ -12,7 +12,7 @@
       <div v-if="canShowMove" class="header-section">
         <button
           type="button"
-          class="page-badge asset-badge move-badge"
+          class="page-badge move-badge"
           :disabled="moveDisabledReason !== ''"
           @click="goToMove"
         >
@@ -78,6 +78,8 @@ import CategoryColorPicker from "../components/CategoryColorPicker.vue";
 import { useUserStore } from "../stores/userStore";
 import { useTransactionStore } from "../stores/transactionStore";
 import { useCategoryStore } from "../stores/categoryStore";
+import { useCategoryPageGuard } from "../composables/useCategoryPageGuard";
+import { ENTRY_TYPE_LABELS } from "../utils/categoryLookup";
 import type { Category, EntryType } from "../types";
 
 const router = useRouter();
@@ -85,12 +87,7 @@ const route = useRoute();
 const userStore = useUserStore();
 const transactionStore = useTransactionStore();
 const categoryStore = useCategoryStore();
-
-const TYPE_LABELS: Record<EntryType, string> = {
-  EXPENSE: "支出",
-  INCOME: "收入",
-  ASSET: "資產",
-};
+const { ensureCanManage, loadCategory } = useCategoryPageGuard();
 
 const editingId = typeof route.params.id === "string" ? route.params.id : "";
 const isEditing = editingId !== "";
@@ -115,7 +112,7 @@ const movableCount = ref<number | null>(null);
 const sameTypeCount = ref(0);
 
 const pageTitle = computed(
-  () => `${isEditing ? "編輯" : "新增"}${TYPE_LABELS[entryType.value]}分類`,
+  () => `${isEditing ? "編輯" : "新增"}${ENTRY_TYPE_LABELS[entryType.value]}分類`,
 );
 
 /** 「其他」（支出、收入）名稱唯讀 */
@@ -178,22 +175,11 @@ function goToMove(): void {
 }
 
 onMounted(async () => {
-  await userStore.loadUser();
-  // 共享（唯讀）模式不能管理分類
-  if (userStore.isViewingShared) {
-    router.replace("/categories");
-    return;
-  }
+  if (!(await ensureCanManage())) return;
   if (!isEditing) return;
 
-  await transactionStore.loadCategories();
-  const found = transactionStore.categories.find(
-    (c) => c.id === editingId && !c.is_deleted,
-  );
-  if (!found) {
-    router.replace("/categories");
-    return;
-  }
+  const found = await loadCategory(editingId);
+  if (!found) return;
   editingCategory.value = found;
   entryType.value = found.type;
   name.value = found.name;
@@ -238,6 +224,9 @@ onMounted(async () => {
 
 .move-badge {
   padding: 4px 12px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-primary);
 }
 
 .move-badge:disabled {
@@ -290,7 +279,6 @@ onMounted(async () => {
   color: var(--text-primary);
   font-size: 16px;
   outline: none;
-  transition: border-color 0.2s;
 }
 
 .name-input:focus {

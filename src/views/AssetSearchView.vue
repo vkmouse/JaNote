@@ -78,8 +78,7 @@
                 <div class="item-left">
                   <CategoryIcon
                     :category-name="categoryName(record.category_id)"
-                    :icon="assetStore.findCategory(record.category_id)?.icon"
-                    :color="assetStore.findCategory(record.category_id)?.color"
+                    :category="assetStore.findCategory(record.category_id)"
                     color-mode="category"
                   />
                   <div class="item-text">

@@ -52,6 +52,13 @@
   opacity: 0.75;
 }
 
+:deep(.capsule-btn.add-btn:disabled) {
+  color: var(--text-light);
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 :deep(.capsule-divider) {
   width: 2px;
   height: 20px;

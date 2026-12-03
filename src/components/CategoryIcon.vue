@@ -45,7 +45,7 @@ export function getCategoryColor(categoryName: string): string {
 
 <script setup lang="ts">
 import { computed } from "vue";
-import type { EntryType } from "../types";
+import type { Category, EntryType } from "../types";
 import {
   iconBowlSteam,
   iconBread,
@@ -89,9 +89,11 @@ import {
 
 const props = defineProps<{
   categoryName: string;
-  /** 分類的 icon key；有值時優先於名稱對照表 */
+  /** 分類；有 icon、color 時優先於名稱對照表 */
+  category?: Category | null;
+  /** 直接指定 icon key（優先於 category） */
   icon?: string | null;
-  /** 分類的色碼；有值時優先於名稱對照表 */
+  /** 直接指定色碼（優先於 category） */
   color?: string | null;
   colorMode?: "category" | "type";
   entryType?: EntryType;
@@ -133,14 +135,17 @@ const categoryIconMap: Record<string, string> = {
   信託: iconBank,
 };
 
+const iconKey = computed(() => props.icon ?? props.category?.icon);
+const colorValue = computed(() => props.color ?? props.category?.color);
+
 const iconSvg = computed(() => {
-  if (props.icon) return resolveCategoryIcon(props.icon);
+  if (iconKey.value) return resolveCategoryIcon(iconKey.value);
   return categoryIconMap[props.categoryName] ?? iconSquaresFour;
 });
 
 /** 分類色：有傳 color 用 color（含格式保底），否則退回名稱對照表 */
 const categoryColor = computed<string | undefined>(() => {
-  if (props.color) return resolveCategoryColor(props.color);
+  if (colorValue.value) return resolveCategoryColor(colorValue.value);
   return categoryColorMap[props.categoryName];
 });
 

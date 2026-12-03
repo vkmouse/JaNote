@@ -289,7 +289,7 @@ function onDeleteClick() {
 }
 
 .swipe-action--sort {
-  background: #7C8DB5;
+  background: var(--swipe-sort);
 }
 
 .swipe-action--delete {

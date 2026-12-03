@@ -90,8 +90,7 @@
             <div class="item-left">
               <CategoryIcon
                 :category-name="getBudgetCategoryName(budget)"
-                :icon="getBudgetCategory(budget)?.icon"
-                :color="getBudgetCategory(budget)?.color"
+                :category="getBudgetCategory(budget)"
                 color-mode="type"
                 :entry-type="transactionType"
               />

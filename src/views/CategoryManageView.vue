@@ -41,27 +41,20 @@
             v-for="category in categories"
             :key="category.id"
             :swipeable="!isViewingShared"
-            :sortable="true"
+            sortable
             :delete-disabled="categoryStore.isLockedCategory(category)"
             @edit="goToEdit(category.id)"
             @sort="goToSort(category.id)"
             @delete="onDeleteClick(category)"
           >
-            <div class="category-row">
-              <CategoryIcon
-                :category-name="category.name"
-                :icon="category.icon"
-                :color="category.color"
-                color-mode="category"
-              />
-              <span class="category-name">{{ category.name }}</span>
+            <CategoryRow :category="category">
               <span
                 v-if="categoryStore.isLockedCategory(category)"
                 class="lock-icon"
                 aria-label="不可刪除"
                 v-html="iconLock"
               ></span>
-            </div>
+            </CategoryRow>
           </ListItem>
         </ListGroup>
       </div>
@@ -94,17 +87,8 @@
       <div v-if="blocked" class="usage-body">
         <p>「{{ blocked.category.name }}」底下還有資料：</p>
         <ul class="usage-list">
-          <li v-if="blocked.usage.transactions > 0">
-            交易 {{ blocked.usage.transactions }} 筆
-          </li>
-          <li v-if="blocked.usage.recurringTransactions > 0">
-            固定交易 {{ blocked.usage.recurringTransactions }} 筆
-          </li>
-          <li v-if="blocked.usage.budgets > 0">
-            預算 {{ blocked.usage.budgets }} 筆
-          </li>
-          <li v-if="blocked.usage.recurringBudgets > 0">
-            固定預算 {{ blocked.usage.recurringBudgets }} 筆
+          <li v-for="row in blockedRows" :key="row.label">
+            {{ row.label }} {{ row.count }} 筆
           </li>
           <li v-if="blocked.usage.assetNames.length > 0">
             資產 {{ blocked.usage.assetNames.length }} 項：{{
@@ -130,7 +114,7 @@ import NavSync from "../components/NavSync.vue";
 import NavAvatar from "../components/NavAvatar.vue";
 import TypeToggle from "../components/TypeToggle.vue";
 import CategoryBottomBar from "../components/CategoryBottomBar.vue";
-import CategoryIcon from "../components/CategoryIcon.vue";
+import CategoryRow from "../components/CategoryRow.vue";
 import ListGroup from "../components/ListGroup.vue";
 import ListItem from "../components/ListItem.vue";
 import ConfirmModal from "../components/ConfirmModal.vue";
@@ -138,6 +122,8 @@ import { useDeleteConfirm } from "../composables/useDeleteConfirm";
 import { useUserStore } from "../stores/userStore";
 import { useTransactionStore } from "../stores/transactionStore";
 import { useCategoryStore } from "../stores/categoryStore";
+import { ENTRY_TYPE_LABELS } from "../utils/categoryLookup";
+import { getMovableUsageRows } from "../stores/categoryStore";
 import type { CategoryUsage } from "../stores/categoryStore";
 import { iconDollarCircle, iconLock, iconPieChart } from "../utils/icons";
 import type { Category, EntryType, TransactionType } from "../types";
@@ -151,18 +137,12 @@ const categoryStore = useCategoryStore();
 const isViewingShared = computed(() => userStore.isViewingShared);
 
 // ── 類型頁籤（記在網址 query，從編輯頁返回時還在同一個類型） ──────────
-const TYPE_LABELS: Record<EntryType, string> = {
-  EXPENSE: "支出",
-  INCOME: "收入",
-  ASSET: "資產",
-};
-
 function parseType(value: unknown): EntryType {
   return value === "INCOME" || value === "ASSET" ? value : "EXPENSE";
 }
 
 const activeType = ref<EntryType>(parseType(route.query.type));
-const typeLabel = computed(() => TYPE_LABELS[activeType.value]);
+const typeLabel = computed(() => ENTRY_TYPE_LABELS[activeType.value]);
 
 watch(activeType, (type) => {
   router.replace({ query: { type } });
@@ -227,6 +207,10 @@ const {
 /** 有關聯資料而不能刪除時，顯示的資訊 */
 const blocked = ref<{ category: Category; usage: CategoryUsage } | null>(null);
 
+const blockedRows = computed(() =>
+  blocked.value ? getMovableUsageRows(blocked.value.usage) : [],
+);
+
 /** 有可搬移的資料時才提供「前往搬移」（資產不能搬移） */
 const blockedCanMove = computed(
   () => (blocked.value?.usage.movableCount ?? 0) > 0,
@@ -285,18 +269,6 @@ onMounted(async () => {
   padding: 13px 12px;
 }
 
-.group-title {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.group-count {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
 .shared-hint {
   margin: 0 16px 12px;
   font-size: 13px;
@@ -305,23 +277,6 @@ onMounted(async () => {
 
 .category-list {
   padding: 0 16px;
-}
-
-.category-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  background: var(--bg-page);
-}
-
-.category-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-primary);
-  word-break: break-word;
 }
 
 .lock-icon {

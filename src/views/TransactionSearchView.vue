@@ -124,7 +124,7 @@
                 <div class="item-left">
                   <CategoryIcon
                     :category-name="getCategoryName(transaction.category_id)"
-                    :icon="transactionStore.findCategory(transaction.category_id)?.icon"
+                    :category="transactionStore.findCategory(transaction.category_id)"
                     color-mode="type"
                     :entry-type="transaction.type"
                   />

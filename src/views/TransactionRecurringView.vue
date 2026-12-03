@@ -52,8 +52,7 @@
               <div class="item-icon">
                 <CategoryIcon
                   :category-name="getCategoryNameById(item.category_id)"
-                  :icon="transactionStore.findCategory(item.category_id)?.icon"
-                  :color="transactionStore.findCategory(item.category_id)?.color"
+                  :category="transactionStore.findCategory(item.category_id)"
                   color-mode="type"
                   :entry-type="item.type"
                 />
@@ -117,8 +116,7 @@
               <div class="item-icon">
                 <CategoryIcon
                   :category-name="getBudgetCategoryName(item.category_ids)"
-                  :icon="getBudgetCategory(item.category_ids)?.icon"
-                  :color="getBudgetCategory(item.category_ids)?.color"
+                  :category="getBudgetCategory(item.category_ids)"
                   color-mode="type"
                   :entry-type="item.type"
                 />
@@ -350,12 +348,6 @@ onMounted(async () => {
 .recurring-list {
   flex: 1;
   padding: 8px 16px;
-}
-
-.group-title {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-primary);
 }
 
 .recurring-item {

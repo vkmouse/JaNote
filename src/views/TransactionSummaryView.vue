@@ -284,8 +284,7 @@ watch(
             <div class="item-left">
               <CategoryIcon
                 :category-name="summary.category_name"
-                :icon="transactionStore.findCategory(summary.category_id)?.icon"
-                :color="transactionStore.findCategory(summary.category_id)?.color"
+                :category="transactionStore.findCategory(summary.category_id)"
                 color-mode="category"
               />
               <div class="category-info">

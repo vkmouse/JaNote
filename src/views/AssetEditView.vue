@@ -40,8 +40,7 @@
       <!-- Amount and Asset Name Input -->
       <AmountInput
         :categoryName="selectedCategoryName"
-        :icon="selectedCategory?.icon"
-        :color="selectedCategory?.color"
+        :category="selectedCategory"
         :formattedAmount="formattedAmount"
         type="INCOME"
         v-model="assetName"

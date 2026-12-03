@@ -40,6 +40,18 @@ export interface CategoryUsage {
   hasAny: boolean;
 }
 
+/** 可搬移的資料種類與筆數，只列出筆數大於 0 的（刪除被擋、搬移頁共用） */
+export function getMovableUsageRows(
+  usage: CategoryUsage,
+): { label: string; count: number }[] {
+  return [
+    { label: "交易", count: usage.transactions },
+    { label: "固定交易", count: usage.recurringTransactions },
+    { label: "預算", count: usage.budgets },
+    { label: "固定預算", count: usage.recurringBudgets },
+  ].filter((row) => row.count > 0);
+}
+
 function toCategoryPayload(category: Category): CategoryPayload {
   return {
     id: category.id,

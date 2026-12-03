@@ -72,8 +72,7 @@
                 <div class="item-left">
                   <CategoryIcon
                     :category-name="getCategoryName(draft.category_id)"
-                    :icon="transactionStore.findCategory(draft.category_id)?.icon"
-                    :color="transactionStore.findCategory(draft.category_id)?.color"
+                    :category="transactionStore.findCategory(draft.category_id)"
                     color-mode="type"
                     entry-type="EXPENSE"
                   />

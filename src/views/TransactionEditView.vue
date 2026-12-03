@@ -64,8 +64,7 @@
       <!-- Amount and Notes / Budget Name Input -->
       <AmountInput
         :categoryName="displayCategoryName"
-        :icon="displayCategory?.icon"
-        :color="displayCategory?.color"
+        :category="displayCategory"
         :formattedAmount="formattedAmount"
         :type="transactionType"
         :modelValue="isBudget ? budgetName : notes"

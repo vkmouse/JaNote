@@ -8,6 +8,9 @@
   --janote-action: #F87171;
   --janote-action-light: #FDD5D5;
 
+  /* 滑動操作列「排序」按鈕底色，不隨主題變化 */
+  --swipe-sort: #7C8DB5;
+
   --bg-page: #FFFFFF;
   --bg-body: #FFFFFF;
   
@@ -225,6 +228,19 @@ a {
   background: var(--bg-muted);
   color: var(--text-muted);
   cursor: not-allowed;
+}
+
+/* ListGroup 標題列的文字 */
+.group-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.group-count {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
 /* page-badge 共用樣式 */

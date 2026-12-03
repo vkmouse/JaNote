@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import type { EntryType } from "../types";
+import type { Category, EntryType } from "../types";
 import CategoryIcon from "./CategoryIcon.vue";
 
 defineProps<{
   categoryName: string;
-  /** 分類的 icon key、色碼；沒傳時 CategoryIcon 退回名稱對照表 */
-  icon?: string | null;
-  color?: string | null;
+  /** 分類；沒傳時 CategoryIcon 退回名稱對照表 */
+  category?: Category | null;
   formattedAmount: string;
   type: EntryType;
   modelValue: string;
@@ -22,7 +21,7 @@ defineEmits<{
   <div class="input-section">
     <div class="input-group">
       <label class="label">
-        <CategoryIcon :category-name="categoryName" :icon="icon" :color="color" />
+        <CategoryIcon :category-name="categoryName" :category="category" />
         <span
           :class="[
             'amount-display',

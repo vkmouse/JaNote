@@ -15,7 +15,7 @@
             <span class="group-title">將搬移「{{ source.name }}」的資料</span>
           </template>
           <template #header-right>
-            <span class="group-total">{{ usage.movableCount }} 筆</span>
+            <span class="group-count">{{ usage.movableCount }} 筆</span>
           </template>
           <ListItem v-for="row in usageRows" :key="row.label">
             <div class="usage-row">
@@ -73,6 +73,8 @@ import ListItem from "../components/ListItem.vue";
 import { useUserStore } from "../stores/userStore";
 import { useTransactionStore } from "../stores/transactionStore";
 import { useCategoryStore } from "../stores/categoryStore";
+import { useCategoryPageGuard } from "../composables/useCategoryPageGuard";
+import { getMovableUsageRows } from "../stores/categoryStore";
 import type { CategoryUsage } from "../stores/categoryStore";
 import type { Category } from "../types";
 
@@ -81,6 +83,7 @@ const route = useRoute();
 const userStore = useUserStore();
 const transactionStore = useTransactionStore();
 const categoryStore = useCategoryStore();
+const { ensureCanManage, loadCategory } = useCategoryPageGuard();
 
 const sourceId = typeof route.params.id === "string" ? route.params.id : "";
 
@@ -106,16 +109,9 @@ const targetCategory = computed(
   () => targets.value.find((c) => c.id === targetId.value) ?? null,
 );
 
-/** 只列出筆數大於 0 的資料種類 */
-const usageRows = computed(() => {
-  if (!usage.value) return [];
-  return [
-    { label: "交易", count: usage.value.transactions },
-    { label: "固定交易", count: usage.value.recurringTransactions },
-    { label: "預算", count: usage.value.budgets },
-    { label: "固定預算", count: usage.value.recurringBudgets },
-  ].filter((row) => row.count > 0);
-});
+const usageRows = computed(() =>
+  usage.value ? getMovableUsageRows(usage.value) : [],
+);
 
 const canMove = computed(
   () => !!targetCategory.value && (usage.value?.movableCount ?? 0) > 0,
@@ -145,18 +141,11 @@ async function doMove(): Promise<void> {
 }
 
 onMounted(async () => {
-  await userStore.loadUser();
-  // 共享（唯讀）模式不能管理分類
-  if (userStore.isViewingShared) {
-    router.replace("/categories");
-    return;
-  }
-  await transactionStore.loadCategories();
-  const found = transactionStore.categories.find(
-    (c) => c.id === sourceId && !c.is_deleted,
-  );
-  // 資產類不提供搬移；找不到分類也一併導回列表
-  if (!found || found.type === "ASSET") {
+  if (!(await ensureCanManage())) return;
+  const found = await loadCategory(sourceId);
+  if (!found) return;
+  // 資產類不提供搬移
+  if (found.type === "ASSET") {
     router.replace("/categories");
     return;
   }
@@ -187,20 +176,15 @@ onMounted(async () => {
   padding: 13px 16px 0;
 }
 
+/* 標題含分類名稱，可能很長 */
 .group-title {
   min-width: 0;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-primary);
   word-break: break-word;
 }
 
-.group-total {
+.group-count {
   flex-shrink: 0;
   margin-left: 12px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-primary);
 }
 
 .usage-row {

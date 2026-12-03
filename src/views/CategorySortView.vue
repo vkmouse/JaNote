@@ -17,21 +17,12 @@
             <span class="group-count">{{ displayList.length }} 個</span>
           </template>
           <ListItem v-for="category in displayList" :key="category.id">
-            <div
+            <CategoryRow
               :id="`category-row-${category.id}`"
-              :class="[
-                'category-row',
-                { 'category-row--selected': category.id === selectedId },
-              ]"
-            >
-              <CategoryIcon
-                :category-name="category.name"
-                :icon="category.icon"
-                :color="category.color"
-                color-mode="category"
-              />
-              <span class="category-name">{{ category.name }}</span>
-            </div>
+              class="sort-row"
+              :category="category"
+              :selected="category.id === selectedId"
+            />
           </ListItem>
         </ListGroup>
       </div>
@@ -53,12 +44,14 @@ import { useRouter, useRoute } from "vue-router";
 import TopNavigation from "../components/TopNavigation.vue";
 import NavBack from "../components/NavBack.vue";
 import CategoryBottomBar from "../components/CategoryBottomBar.vue";
-import CategoryIcon from "../components/CategoryIcon.vue";
+import CategoryRow from "../components/CategoryRow.vue";
 import ListGroup from "../components/ListGroup.vue";
 import ListItem from "../components/ListItem.vue";
 import { useUserStore } from "../stores/userStore";
 import { useTransactionStore } from "../stores/transactionStore";
 import { useCategoryStore } from "../stores/categoryStore";
+import { useCategoryPageGuard } from "../composables/useCategoryPageGuard";
+import { ENTRY_TYPE_LABELS } from "../utils/categoryLookup";
 import type { Category, EntryType } from "../types";
 
 const router = useRouter();
@@ -66,18 +59,13 @@ const route = useRoute();
 const userStore = useUserStore();
 const transactionStore = useTransactionStore();
 const categoryStore = useCategoryStore();
-
-const TYPE_LABELS: Record<EntryType, string> = {
-  EXPENSE: "支出",
-  INCOME: "收入",
-  ASSET: "資產",
-};
+const { ensureCanManage, loadCategory } = useCategoryPageGuard();
 
 /** 被選中、要移動的分類 id */
 const selectedId = typeof route.params.id === "string" ? route.params.id : "";
 
 const entryType = ref<EntryType>("EXPENSE");
-const typeLabel = computed(() => TYPE_LABELS[entryType.value]);
+const typeLabel = computed(() => ENTRY_TYPE_LABELS[entryType.value]);
 
 /** 暫存的順序，按「完成」才寫入；返回則直接放棄 */
 const draftIds = ref<string[]>([]);
@@ -146,20 +134,9 @@ async function finishSort(): Promise<void> {
 }
 
 onMounted(async () => {
-  await userStore.loadUser();
-  // 共享（唯讀）模式不能管理分類
-  if (userStore.isViewingShared) {
-    router.replace("/categories");
-    return;
-  }
-  await transactionStore.loadCategories();
-  const found = transactionStore.categories.find(
-    (c) => c.id === selectedId && !c.is_deleted,
-  );
-  if (!found) {
-    router.replace("/categories");
-    return;
-  }
+  if (!(await ensureCanManage())) return;
+  const found = await loadCategory(selectedId);
+  if (!found) return;
   entryType.value = found.type;
   const ids = categories.value.map((c) => c.id);
   originalIds.value = ids;
@@ -181,43 +158,13 @@ onMounted(async () => {
   padding-bottom: calc(120px + env(safe-area-inset-bottom));
 }
 
-.group-title {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.group-count {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
 .category-list {
   padding: 13px 16px 0;
 }
 
-.category-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  background: var(--bg-page);
-  /* 移動後捲動，避免選中列被固定導覽列、底部操作列遮住 */
+/* 移動後捲動，避免選中列被固定導覽列、底部操作列遮住 */
+.sort-row {
   scroll-margin-top: 72px;
   scroll-margin-bottom: calc(120px + env(safe-area-inset-bottom));
-}
-
-.category-row--selected {
-  background: var(--bg-active);
-}
-
-.category-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-primary);
-  word-break: break-word;
 }
 </style>
