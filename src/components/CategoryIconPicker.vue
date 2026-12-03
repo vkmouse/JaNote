@@ -18,7 +18,9 @@ const emit = defineEmits<{ "update:modelValue": [value: string] }>();
       :class="['icon-option', { selected: modelValue === key }]"
       @click="emit('update:modelValue', key)"
     >
-      <span class="icon-glyph" v-html="categoryIconMap[key]"></span>
+      <span class="icon-wrapper">
+        <span class="icon-glyph" v-html="categoryIconMap[key]"></span>
+      </span>
     </button>
   </div>
 </template>
@@ -34,8 +36,8 @@ const emit = defineEmits<{ "update:modelValue": [value: string] }>();
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 0;
-  border: none;
+  padding: 4px 0;
+  border: 2px solid transparent;
   border-radius: 12px;
   background: transparent;
   cursor: pointer;
@@ -43,6 +45,28 @@ const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 
 .icon-option.selected {
   background: var(--bg-active);
+  border-color: var(--border-primary);
+}
+
+.icon-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 32px;
+}
+
+.icon-option.selected .icon-wrapper::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--border-primary);
+  border-radius: 50%;
+  border: 1.5px solid var(--bg-page);
 }
 
 .icon-glyph {

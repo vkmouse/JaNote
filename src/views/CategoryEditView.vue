@@ -5,64 +5,63 @@
       <template #center>
         <span class="nav-title">{{ pageTitle }}</span>
       </template>
-      <template #right>
+    </TopNavigation>
+
+    <div class="edit-content page">
+      <!-- 搬移分類：只有編輯頁，資產類不提供 -->
+      <div v-if="canShowMove" class="header-section">
         <button
-          class="nav-text-btn"
+          type="button"
+          class="page-badge asset-badge move-badge"
+          :disabled="moveDisabledReason !== ''"
+          @click="goToMove"
+        >
+          <span class="page-badge-label">搬移分類</span>
+        </button>
+        <span v-if="moveDisabledReason" class="field-hint">{{ moveDisabledReason }}</span>
+      </div>
+
+      <div class="picker-section">
+        <div class="field-label">圖示</div>
+        <CategoryIconPicker v-model="icon" />
+        <div class="field-label">顏色</div>
+        <CategoryColorPicker v-model="color" />
+      </div>
+
+      <!-- 預覽與名稱：未選 icon、顏色時為灰色佔位 -->
+      <div class="name-section">
+        <div class="name-row">
+          <CategoryIcon
+            v-if="icon || color"
+            category-name=""
+            :icon="icon"
+            :color="color"
+            color-mode="category"
+          />
+          <div v-else class="preview-placeholder"></div>
+          <input
+            v-model="name"
+            class="name-input"
+            type="text"
+            placeholder="分類名稱"
+            aria-label="分類名稱"
+            :readonly="isNameLocked"
+            @input="nameError = ''"
+          />
+        </div>
+        <p v-if="isNameLocked" class="field-hint name-message">「其他」不可改名</p>
+        <p v-if="nameError" class="field-error name-message">{{ nameError }}</p>
+      </div>
+
+      <div class="bottom-action">
+        <button
+          type="button"
+          class="primary-btn"
           :disabled="!canSave || isSaving"
           @click="save"
         >
           儲存
         </button>
-      </template>
-    </TopNavigation>
-
-    <div class="edit-content page">
-      <!-- 預覽：未選 icon、顏色時為灰色佔位 -->
-      <div class="preview-section">
-        <CategoryIcon
-          v-if="icon || color"
-          category-name=""
-          :icon="icon"
-          :color="color"
-          color-mode="category"
-        />
-        <div v-else class="preview-placeholder"></div>
-        <span :class="['preview-name', { 'preview-name--empty': !name.trim() }]">{{
-          name.trim() || "分類名稱"
-        }}</span>
-      </div>
-
-      <div class="field-section">
-        <label class="field-label" for="category-name">名稱</label>
-        <input
-          id="category-name"
-          v-model="name"
-          class="name-input"
-          type="text"
-          placeholder="輸入分類名稱"
-          :readonly="isNameLocked"
-          @input="nameError = ''"
-        />
-        <p v-if="isNameLocked" class="field-hint">「其他」不可改名</p>
-        <p v-if="nameError" class="field-error">{{ nameError }}</p>
-      </div>
-
-      <div class="field-section">
-        <div class="field-label">圖示</div>
-        <CategoryIconPicker v-model="icon" />
-      </div>
-
-      <div class="field-section">
-        <div class="field-label">顏色</div>
-        <CategoryColorPicker v-model="color" />
-      </div>
-
-      <!-- 搬移分類：只有編輯頁，資產類不提供 -->
-      <div v-if="canShowMove" class="field-section">
-        <button class="move-btn" :disabled="moveDisabledReason !== ''" @click="goToMove">
-          搬移分類
-        </button>
-        <p v-if="moveDisabledReason" class="field-hint">{{ moveDisabledReason }}</p>
       </div>
     </div>
   </section>
@@ -217,43 +216,60 @@ onMounted(async () => {
 .category-edit-page {
   display: flex;
   flex-direction: column;
+  height: 100vh;
   background: var(--bg-page);
-}
-
-.nav-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-primary);
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.nav-text-btn {
-  padding: 6px 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.nav-text-btn:disabled {
-  color: var(--text-disabled);
-  cursor: default;
 }
 
 .edit-content {
-  padding: 8px 16px 60px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.preview-section {
+.header-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 12px 0;
+}
+
+.move-badge {
+  padding: 4px 12px;
+}
+
+.move-badge:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.picker-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+  border-bottom: 2px solid var(--border-primary);
+}
+
+.field-label {
+  padding: 12px 4px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.name-section {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-bottom: 2px solid var(--border-primary);
+}
+
+.name-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 0 20px;
 }
 
 .preview-placeholder {
@@ -264,69 +280,38 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-.preview-name {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  word-break: break-word;
-}
-
-.preview-name--empty {
-  color: var(--text-disabled);
-}
-
-.field-section {
-  margin-bottom: 20px;
-}
-
-.field-label {
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
 .name-input {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 12px;
-  border: none;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 2px solid var(--text-disabled);
   border-radius: 10px;
   background: var(--bg-card);
   color: var(--text-primary);
   font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.name-input:focus {
+  border-color: var(--border-primary);
 }
 
 .name-input:read-only {
   color: var(--text-secondary);
 }
 
+.name-message {
+  margin-top: 6px;
+}
+
 .field-hint {
-  margin: 6px 0 0;
   font-size: 13px;
   color: var(--text-secondary);
 }
 
 .field-error {
-  margin: 6px 0 0;
   font-size: 13px;
   color: var(--state-danger);
-}
-
-.move-btn {
-  width: 100%;
-  padding: 12px;
-  border: none;
-  border-radius: 10px;
-  background: var(--bg-active);
-  color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.move-btn:disabled {
-  color: var(--text-disabled);
-  cursor: default;
 }
 </style>

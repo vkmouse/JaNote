@@ -9,23 +9,26 @@
 
     <div class="move-content page">
       <!-- 將搬移的資料摘要 -->
-      <div v-if="source" class="summary-section">
-        <div class="section-label">將搬移「{{ source.name }}」底下的資料</div>
-        <ul v-if="usage && usage.movableCount > 0" class="usage-list">
-          <li v-if="usage.transactions > 0">交易 {{ usage.transactions }} 筆</li>
-          <li v-if="usage.recurringTransactions > 0">
-            固定交易 {{ usage.recurringTransactions }} 筆
-          </li>
-          <li v-if="usage.budgets > 0">預算 {{ usage.budgets }} 筆</li>
-          <li v-if="usage.recurringBudgets > 0">
-            固定預算 {{ usage.recurringBudgets }} 筆
-          </li>
-        </ul>
-        <p v-else-if="usage" class="empty-hint">沒有可搬移的資料</p>
+      <div v-if="source && usage" class="summary-section">
+        <ListGroup>
+          <template #header-left>
+            <span class="group-title">將搬移「{{ source.name }}」的資料</span>
+          </template>
+          <template #header-right>
+            <span class="group-total">{{ usage.movableCount }} 筆</span>
+          </template>
+          <ListItem v-for="row in usageRows" :key="row.label">
+            <div class="usage-row">
+              <span>{{ row.label }}</span>
+              <span class="usage-count">{{ row.count }} 筆</span>
+            </div>
+          </ListItem>
+          <p v-if="usageRows.length === 0" class="empty-hint">沒有可搬移的資料</p>
+        </ListGroup>
       </div>
 
       <!-- 目標分類 -->
-      <div class="section-label target-label">搬移到</div>
+      <div class="section-label">搬移到</div>
       <div class="grid-section">
         <CategoryGrid
           :categories="targets"
@@ -33,12 +36,17 @@
           @update:model-value="onTargetChange"
         />
       </div>
-    </div>
 
-    <div class="bottom-bar">
-      <button class="move-btn" :disabled="!canMove || isMoving" @click="showConfirm = true">
-        搬移
-      </button>
+      <div class="bottom-action">
+        <button
+          type="button"
+          class="primary-btn"
+          :disabled="!canMove || isMoving"
+          @click="showConfirm = true"
+        >
+          搬移
+        </button>
+      </div>
     </div>
 
     <ConfirmModal
@@ -60,6 +68,8 @@ import TopNavigation from "../components/TopNavigation.vue";
 import NavBack from "../components/NavBack.vue";
 import CategoryGrid from "../components/CategoryGrid.vue";
 import ConfirmModal from "../components/ConfirmModal.vue";
+import ListGroup from "../components/ListGroup.vue";
+import ListItem from "../components/ListItem.vue";
 import { useUserStore } from "../stores/userStore";
 import { useTransactionStore } from "../stores/transactionStore";
 import { useCategoryStore } from "../stores/categoryStore";
@@ -95,6 +105,17 @@ const targets = computed(() => {
 const targetCategory = computed(
   () => targets.value.find((c) => c.id === targetId.value) ?? null,
 );
+
+/** 只列出筆數大於 0 的資料種類 */
+const usageRows = computed(() => {
+  if (!usage.value) return [];
+  return [
+    { label: "交易", count: usage.value.transactions },
+    { label: "固定交易", count: usage.value.recurringTransactions },
+    { label: "預算", count: usage.value.budgets },
+    { label: "固定預算", count: usage.value.recurringBudgets },
+  ].filter((row) => row.count > 0);
+});
 
 const canMove = computed(
   () => !!targetCategory.value && (usage.value?.movableCount ?? 0) > 0,
@@ -148,78 +169,72 @@ onMounted(async () => {
 .category-move-page {
   display: flex;
   flex-direction: column;
+  height: 100vh;
   background: var(--bg-page);
+  overflow: hidden;
 }
 
-.nav-title {
+.move-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.summary-section {
+  flex-shrink: 0;
+  padding: 13px 16px 0;
+}
+
+.group-title {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.group-total {
+  flex-shrink: 0;
+  margin-left: 12px;
   font-size: 16px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
-.move-content {
-  padding: 12px 12px 110px;
-}
-
-.summary-section {
-  margin-bottom: 20px;
-  padding: 0 4px;
-}
-
-.section-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  word-break: break-word;
-}
-
-.target-label {
-  margin-bottom: 8px;
-  padding: 0 4px;
-}
-
-.usage-list {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
+.usage-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 16px;
   font-size: 15px;
-  font-weight: 600;
-  line-height: 1.8;
   color: var(--text-primary);
 }
 
+.usage-count {
+  font-weight: 700;
+}
+
 .empty-hint {
-  margin: 8px 0 0;
+  padding: 16px;
+  text-align: center;
   font-size: 14px;
   color: var(--text-secondary);
 }
 
-.bottom-bar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  background: var(--bg-page);
-}
-
-.move-btn {
-  width: 100%;
-  padding: 14px;
-  border: none;
-  border-radius: 10px;
-  background: var(--text-primary);
-  color: var(--bg-page);
-  font-size: 16px;
+.section-label {
+  flex-shrink: 0;
+  padding: 16px 16px 8px;
+  font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
+  color: var(--text-secondary);
 }
 
-.move-btn:disabled {
-  background: var(--bg-active);
-  color: var(--text-disabled);
-  cursor: default;
+.grid-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+  border-bottom: 2px solid var(--border-primary);
 }
 </style>

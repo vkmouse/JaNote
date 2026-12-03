@@ -821,12 +821,6 @@ async function handleInviteConfirm() {
   min-height: 100vh;
 }
 
-.nav-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
 .page-content {
   flex: 1;
   padding: 20px 16px 120px;

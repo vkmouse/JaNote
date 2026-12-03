@@ -418,15 +418,6 @@ onMounted(async () => {
   min-height: 100vh;
 }
 
-.nav-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .page-content {
   flex: 1;
   background: var(--bg-page);
