@@ -776,7 +776,14 @@ async function handleInviteConfirm() {
         <template v-if="!databaseUpdateResult">
           <p v-if="isUpdatingDatabase">正在執行資料庫更新，請稍候…</p>
           <template v-else>
-            <p>目前沒有待執行的更新項目。</p>
+            <p>按下「確認更新」後會依序執行：</p>
+            <ul>
+              <li>確認分類資料表有 icon、color 欄位，缺少的欄位會自動新增，已存在則略過。</li>
+              <li>找出尚未設定 icon 或 color 的分類，依分類名稱補上預設圖示與顏色；自訂名稱的分類使用預設灰色圖示。</li>
+              <li>未刪除的分類補值後會同步送出更新，所有裝置同步一次即可套用。</li>
+              <li>已刪除的分類只補資料，不會發出同步事件，也不會被復活。</li>
+              <li>已設定過圖示與顏色的分類不會被覆蓋，重複執行也沒有副作用。</li>
+            </ul>
           </template>
         </template>
 
