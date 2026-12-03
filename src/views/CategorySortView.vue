@@ -190,6 +190,8 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  /* 手機瀏覽器網址列會讓 100vh 比可視高度高，底部按鈕被推出畫面；支援時改用動態視窗高度 */
+  height: 100dvh;
   background: var(--bg-page);
   overflow: hidden;
 }
@@ -215,10 +217,12 @@ onMounted(async () => {
   scroll-margin: 8px 0;
 }
 
+/* 底部留白與其他頁面的底部操作列一致（24px），按鈕不貼著手機邊緣 */
 .sort-actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
   border-top: 2px solid var(--border-primary);
   background: var(--bg-page);
 }
