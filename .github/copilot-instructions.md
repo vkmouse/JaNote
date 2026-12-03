@@ -114,6 +114,7 @@ JaNote 是一個**離線優先 (Offline-first) 個人記帳管理 PWA**，部署
 │   ├── views/              # 頁面元件
 │   │   └── ...
 │   ├── components/         # 可重用 UI 元件
+│   ├── composables/        # 可重用邏輯（例如 useCategoryPageGuard）
 │   ├── db/
 │   │   ├── index.ts        # Dexie 資料庫實例（IndexedDB）
 │   │   ├── tables.ts       # Dexie schema 定義與版本遷移
@@ -124,7 +125,8 @@ JaNote 是一個**離線優先 (Offline-first) 個人記帳管理 PWA**，部署
 │   │   ├── recurrence.ts
 │   │   ├── database.ts
 │   │   ├── icons.ts
-│   │   └── categoryIcons.ts
+│   │   ├── categoryIcons.ts    # 分類 icon／顏色對照表與保底函式
+│   │   └── categoryLookup.ts   # 分類查詢、顯示名稱、類型中文名稱
 │   └── assets/
 ├── server/
 │   └── index.ts            # Cloudflare Worker 入口（wrangler main）
@@ -284,6 +286,7 @@ syncStore.performSync()
 
 - **Repository pattern**：DB 查詢封裝在 `repositories/`，業務邏輯在 `services/`，頁面邏輯在 Pinia `stores/`。
 - **前後端各有一套 repositories**：`src/db/repositories/`（Dexie / IndexedDB）和 `functions/repositories/`（D1 / SQLite），命名相同但實作不同。
+- **分類管理**：路由為 `/categories`（列表）與其下 `new`、`:id/edit`、`:id/move`、`:id/sort`。跨多張表的寫入（排序、搬移）集中在 `src/db/repositories/categoryBatchRepository.ts`，以單一 Dexie 交易完成；動作與用量統計在 `src/stores/categoryStore.ts`。
 - **型別定義**：前端共用型別在 `src/types.ts`；後端在 `functions/types.ts`、`functions/types.d.ts`。
 - **Dexie schema 升版**：修改 `src/db/tables.ts`，新增 `version().stores()` migration，不修改舊版本。
 - **Entity 型別**：交易分類為 `EXPENSE | INCOME`（`EntryType`）。
