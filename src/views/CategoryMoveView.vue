@@ -136,8 +136,8 @@ async function doMove(): Promise<void> {
   isMoving.value = true;
   try {
     await categoryStore.moveCategory(sourceId, targetId.value);
-    // 搬完回到分類列表，不問是否接著刪除
-    router.replace({ name: "categories", query: { type: source.value.type } });
+    // 搬完回到上一頁，不問是否接著刪除
+    router.back();
   } catch (e) {
     console.error("搬移分類失敗", e);
     isMoving.value = false;

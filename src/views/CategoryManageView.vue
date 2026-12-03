@@ -1,17 +1,11 @@
 <template>
   <section class="category-page">
     <TopNavigation>
-      <template #left>
-        <!-- 排序中，返回等於取消排序 -->
-        <NavBack v-if="isSorting" :on-back="handleSortBack" />
-        <NavMenu v-else />
-      </template>
+      <template #left><NavMenu /></template>
       <template #center>
-        <span class="nav-title">{{
-          isSorting ? `排序${typeLabel}分類` : "分類管理"
-        }}</span>
+        <span class="nav-title">分類管理</span>
       </template>
-      <template v-if="!isSorting" #right><NavSync /><NavAvatar /></template>
+      <template #right><NavSync /><NavAvatar /></template>
     </TopNavigation>
 
     <div class="page-content page">
@@ -20,7 +14,6 @@
         <button
           type="button"
           :class="['page-badge', isAsset ? 'asset-badge' : 'transaction-badge']"
-          :disabled="isSorting"
           @click="toggleAsset"
         >
           <span
@@ -29,38 +22,32 @@
           ></span>
           <span class="page-badge-label">{{ isAsset ? "資產" : "記帳" }}</span>
         </button>
-        <TypeToggle v-if="!isAsset" v-model="activeType" :disabled="isSorting" />
+        <TypeToggle v-if="!isAsset" v-model="activeType" />
       </div>
 
       <p v-if="isViewingShared" class="shared-hint">
         目前檢視的是共享帳號，無法管理分類
       </p>
 
-      <div v-if="displayList.length > 0" class="category-list">
+      <div v-if="categories.length > 0" class="category-list">
         <ListGroup>
           <template #header-left>
             <span class="group-title">{{ typeLabel }}分類</span>
           </template>
           <template #header-right>
-            <span class="group-count">{{ displayList.length }} 個</span>
+            <span class="group-count">{{ categories.length }} 個</span>
           </template>
           <ListItem
-            v-for="category in displayList"
+            v-for="category in categories"
             :key="category.id"
-            :swipeable="!isViewingShared && !isSorting"
+            :swipeable="!isViewingShared"
             :sortable="true"
             :delete-disabled="categoryStore.isLockedCategory(category)"
             @edit="goToEdit(category.id)"
-            @sort="startSort(category.id)"
+            @sort="goToSort(category.id)"
             @delete="onDeleteClick(category)"
           >
-            <div
-              :id="`category-row-${category.id}`"
-              :class="[
-                'category-row',
-                { 'category-row--selected': category.id === sortingId },
-              ]"
-            >
+            <div class="category-row">
               <CategoryIcon
                 :category-name="category.name"
                 :icon="category.icon"
@@ -81,15 +68,7 @@
       <p v-else class="empty-text">暫無分類</p>
     </div>
 
-    <CategoryBottomBar
-      :sorting="isSorting"
-      :can-move-up="canMoveUp"
-      :can-move-down="canMoveDown"
-      :add-disabled="isViewingShared"
-      @add="goToNew"
-      @move="moveSelected"
-      @done="finishSort"
-    />
+    <CategoryBottomBar :add-disabled="isViewingShared" @add="goToNew" />
 
     <!-- 刪除二次確認（沒有任何關聯時） -->
     <ConfirmModal
@@ -139,27 +118,13 @@
         <p v-else>請先把這些資料搬移到其他分類，才能刪除。</p>
       </div>
     </ConfirmModal>
-
-    <!-- 放棄排序確認 -->
-    <ConfirmModal
-      :show="showDiscardConfirm"
-      title="放棄這次排序？"
-      message="排序的變更還沒有儲存。"
-      confirm-text="放棄"
-      cancel-text="繼續排序"
-      variant="danger"
-      @confirm="confirmDiscard"
-      @cancel="cancelDiscard"
-    />
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, watch } from "vue";
-import { useRouter, useRoute, onBeforeRouteLeave } from "vue-router";
-import type { RouteLocationNormalized } from "vue-router";
+import { ref, computed, onMounted, watch } from "vue";
+import { useRouter, useRoute } from "vue-router";
 import TopNavigation from "../components/TopNavigation.vue";
-import NavBack from "../components/NavBack.vue";
 import NavMenu from "../components/NavMenu.vue";
 import NavSync from "../components/NavSync.vue";
 import NavAvatar from "../components/NavAvatar.vue";
@@ -228,123 +193,6 @@ const categories = computed(() =>
   ),
 );
 
-// ── 排序模式 ────────────────────────────────────────────────
-/** 被選中的分類 id；null 代表不在排序模式 */
-const sortingId = ref<string | null>(null);
-/** 暫存的順序，按「完成」才寫入 */
-const draftIds = ref<string[]>([]);
-/** 進入排序時的順序，用來判斷有沒有變動 */
-const originalIds = ref<string[]>([]);
-
-const isSorting = computed(() => sortingId.value !== null);
-
-const displayList = computed<Category[]>(() => {
-  if (!isSorting.value) return categories.value;
-  const byId = new Map(categories.value.map((c) => [c.id, c]));
-  return draftIds.value
-    .map((id) => byId.get(id))
-    .filter((c): c is Category => !!c);
-});
-
-const hasSortChanges = computed(() =>
-  draftIds.value.some((id, i) => id !== originalIds.value[i]),
-);
-
-const selectedIndex = computed(() =>
-  sortingId.value ? draftIds.value.indexOf(sortingId.value) : -1,
-);
-const canMoveUp = computed(() => selectedIndex.value > 0);
-const canMoveDown = computed(
-  () =>
-    selectedIndex.value >= 0 && selectedIndex.value < draftIds.value.length - 1,
-);
-
-function startSort(id: string): void {
-  if (isViewingShared.value) return;
-  const ids = categories.value.map((c) => c.id);
-  originalIds.value = ids;
-  draftIds.value = [...ids];
-  sortingId.value = id;
-  scrollSelectedIntoView();
-}
-
-function exitSort(): void {
-  sortingId.value = null;
-  draftIds.value = [];
-  originalIds.value = [];
-}
-
-function moveSelected(delta: -1 | 1): void {
-  const from = selectedIndex.value;
-  const to = from + delta;
-  if (from < 0 || to < 0 || to >= draftIds.value.length) return;
-  const next = [...draftIds.value];
-  const moved = next[from];
-  const target = next[to];
-  if (moved === undefined || target === undefined) return;
-  next[from] = target;
-  next[to] = moved;
-  draftIds.value = next;
-  scrollSelectedIntoView();
-}
-
-/** 移動後把選中列捲到可見範圍 */
-async function scrollSelectedIntoView(): Promise<void> {
-  await nextTick();
-  if (!sortingId.value) return;
-  document
-    .getElementById(`category-row-${sortingId.value}`)
-    ?.scrollIntoView({ block: "nearest" });
-}
-
-async function finishSort(): Promise<void> {
-  if (!hasSortChanges.value) {
-    exitSort();
-    return;
-  }
-  try {
-    await categoryStore.reorderCategories(activeType.value, draftIds.value);
-  } catch (e) {
-    console.error("儲存排序失敗", e);
-  }
-  exitSort();
-}
-
-// ── 排序中離開：有變動先確認 ─────────────────────────────────
-const showDiscardConfirm = ref(false);
-/** 瀏覽器返回等路由切換被攔下時，確認放棄後要前往的目的地 */
-let pendingLeave: RouteLocationNormalized | null = null;
-
-function handleSortBack(): void {
-  if (hasSortChanges.value) {
-    showDiscardConfirm.value = true;
-  } else {
-    exitSort();
-  }
-}
-
-function confirmDiscard(): void {
-  showDiscardConfirm.value = false;
-  exitSort();
-  const target = pendingLeave;
-  pendingLeave = null;
-  if (target) router.push(target.fullPath);
-}
-
-function cancelDiscard(): void {
-  showDiscardConfirm.value = false;
-  pendingLeave = null;
-}
-
-onBeforeRouteLeave((to) => {
-  if (isSorting.value && hasSortChanges.value) {
-    pendingLeave = to;
-    showDiscardConfirm.value = true;
-    return false;
-  }
-  return true;
-});
-
 // ── 新增、編輯 ──────────────────────────────────────────────
 function goToNew(): void {
   if (isViewingShared.value) return;
@@ -354,6 +202,11 @@ function goToNew(): void {
 function goToEdit(id: string): void {
   if (isViewingShared.value) return;
   router.push({ name: "category-edit", params: { id } });
+}
+
+function goToSort(id: string): void {
+  if (isViewingShared.value) return;
+  router.push({ name: "category-sort", params: { id } });
 }
 
 // ── 刪除 ────────────────────────────────────────────────────
@@ -432,11 +285,6 @@ onMounted(async () => {
   padding: 13px 12px;
 }
 
-.page-badge:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 .group-title {
   font-size: 16px;
   font-weight: 500;
@@ -465,13 +313,6 @@ onMounted(async () => {
   gap: 12px;
   padding: 16px;
   background: var(--bg-page);
-  /* 排序時移動後捲動，避免選中列被固定導覽列、底部操作列遮住 */
-  scroll-margin-top: 72px;
-  scroll-margin-bottom: calc(120px + env(safe-area-inset-bottom));
-}
-
-.category-row--selected {
-  background: var(--bg-active);
 }
 
 .category-name {

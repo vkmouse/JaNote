@@ -70,6 +70,7 @@ const handleNavClick = () => {
           v-for="item in navItems"
           :key="item.to"
           :to="item.to"
+          replace
           class="nav-link"
           :class="{ active: isActive(item.to) }"
           @click="handleNavClick"

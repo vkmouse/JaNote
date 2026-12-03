@@ -14,6 +14,7 @@ import AssetSearchView from "../views/AssetSearchView.vue";
 import CategoryManageView from "../views/CategoryManageView.vue";
 import CategoryEditView from "../views/CategoryEditView.vue";
 import CategoryMoveView from "../views/CategoryMoveView.vue";
+import CategorySortView from "../views/CategorySortView.vue";
 
 
 const router = createRouter({
@@ -107,6 +108,11 @@ const router = createRouter({
       path: "/categories/:id/move",
       name: "category-move",
       component: CategoryMoveView,
+    },
+    {
+      path: "/categories/:id/sort",
+      name: "category-sort",
+      component: CategorySortView,
     },
   ],
 });

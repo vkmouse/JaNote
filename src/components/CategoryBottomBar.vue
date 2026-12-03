@@ -69,12 +69,20 @@ import type { Ref } from "vue";
 import CapsuleGroup from "./CapsuleGroup.vue";
 import { iconCheck, iconChevronDown } from "../utils/icons";
 
-defineProps<{
-  sorting: boolean;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
-  addDisabled: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    sorting?: boolean;
+    canMoveUp?: boolean;
+    canMoveDown?: boolean;
+    addDisabled?: boolean;
+  }>(),
+  {
+    sorting: false,
+    canMoveUp: false,
+    canMoveDown: false,
+    addDisabled: false,
+  },
+);
 
 const emit = defineEmits<{
   add: [];
