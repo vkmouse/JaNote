@@ -13,10 +13,18 @@ import { useAssetStore } from "./assetStore";
 import { useBudgetStore } from "./budgetStore";
 import { useRecurringStore } from "./recurringStore";
 import type {
+  Budget,
+  BudgetPayload,
   Category,
   CategoryPayload,
   EntryType,
+  RecurringBudget,
+  RecurringBudgetPayload,
+  RecurringTransaction,
+  RecurringTransactionPayload,
   SyncQueueItem,
+  Transaction,
+  TransactionPayload,
 } from "../types";
 
 /** 「其他」分類（支出、收入）不可刪除、不可改名 */
@@ -69,6 +77,97 @@ function splitCategoryIds(value: string): string[] {
   return value ? value.split(",") : [];
 }
 
+/** 把 category_ids 內的舊 id 換成新 id，並去重（保留原有順序） */
+function replaceCategoryId(value: string, fromId: string, toId: string): string {
+  return [
+    ...new Set(
+      splitCategoryIds(value).map((cid) => (cid === fromId ? toId : cid)),
+    ),
+  ].join(",");
+}
+
+// 搬移用的 payload：只換分類，其他欄位照搬。用 *Payload 型別約束，欄位漏寫時 type-check 會擋下。
+function toTransactionPayload(
+  t: Transaction,
+  category_id: string,
+): TransactionPayload {
+  return {
+    id: t.id,
+    user_id: t.user_id,
+    category_id,
+    type: t.type,
+    amount: t.amount,
+    note: t.note,
+    date: t.date,
+  };
+}
+
+// 伺服器 PUT 缺 is_active 時會當成 1，所以已停用的項目一定要帶上，避免被搬移意外啟用
+function toRecurringTransactionPayload(
+  t: RecurringTransaction,
+  category_id: string,
+): RecurringTransactionPayload {
+  return {
+    id: t.id,
+    user_id: t.user_id,
+    category_id,
+    type: t.type,
+    amount: t.amount,
+    note: t.note,
+    recurrence_type: t.recurrence_type,
+    recurrence_day: t.recurrence_day,
+    is_active: t.is_active,
+  };
+}
+
+function toBudgetPayload(b: Budget, category_ids: string): BudgetPayload {
+  return {
+    id: b.id,
+    user_id: b.user_id,
+    name: b.name,
+    type: b.type,
+    goal: b.goal,
+    month_key: b.month_key,
+    category_ids,
+  };
+}
+
+function toRecurringBudgetPayload(
+  b: RecurringBudget,
+  category_ids: string,
+): RecurringBudgetPayload {
+  return {
+    id: b.id,
+    user_id: b.user_id,
+    name: b.name,
+    type: b.type,
+    goal: b.goal,
+    category_ids,
+    is_active: b.is_active,
+    recurrence_type: b.recurrence_type ?? "MONTHLY",
+    recurrence_day: b.recurrence_day ?? 1,
+  };
+}
+
+/** 搬移產生的同步項目：每筆實體一次 PUT，base_version 與 snapshot 取搬移前的狀態 */
+function toMoveQueueItem(
+  entity_type: SyncQueueItem["entity_type"],
+  before: { id: string; version: number },
+  payload: object,
+  created_at: number,
+): SyncQueueItem {
+  return {
+    mutation_id: crypto.randomUUID(),
+    entity_type,
+    entity_id: before.id,
+    action: "PUT",
+    payload: JSON.stringify(payload),
+    base_version: before.version,
+    snapshot_before: JSON.stringify(before),
+    created_at,
+  };
+}
+
 export const useCategoryStore = defineStore("category", () => {
   // 資料來源是 transactionStore / assetStore 各自持有的分類清單；
   // 這個 store 只放動作，每個動作結束後重新載入它們。
@@ -116,8 +215,8 @@ export const useCategoryStore = defineStore("category", () => {
   }
 
   /**
-   * 分類的關聯統計（刪除與搬移共用，U11）。
-   * 各表只有 id 索引，所以各掃一次；只在按下刪除或進入搬移頁時呼叫。
+   * 分類的關聯統計（刪除、搬移、編輯頁判斷能否搬移共用）。
+   * 各表只有 id 索引，所以各掃一次；只在按下刪除、進入編輯頁或搬移頁時呼叫。
    */
   async function getUsage(id: string): Promise<CategoryUsage> {
     const [transactions, recurringTransactions, budgets, recurringBudgets, assets] =
@@ -370,75 +469,28 @@ export const useCategoryStore = defineStore("category", () => {
 
     const queueItems: SyncQueueItem[] = [];
     const now = Date.now();
-    const enqueue = (
-      entity_type: SyncQueueItem["entity_type"],
-      entity_id: string,
-      payload: object,
-      before: { version: number },
-    ): void => {
-      queueItems.push({
-        mutation_id: crypto.randomUUID(),
-        entity_type,
-        entity_id,
-        action: "PUT",
-        payload: JSON.stringify(payload),
-        base_version: before.version,
-        snapshot_before: JSON.stringify(before),
-        created_at: now,
-      });
-    };
-
-    /** 把 category_ids 內的舊 id 換成新 id，並去重（保留原有順序） */
-    const replaceCategoryId = (value: string): string =>
-      [
-        ...new Set(
-          splitCategoryIds(value).map((cid) => (cid === fromId ? toId : cid)),
-        ),
-      ].join(",");
 
     const movedTransactions = transactions
       .filter((t) => !t.is_deleted && t.category_id === fromId)
       .map((t) => {
-        const updated = { ...t, category_id: toId, version: t.version + 1 };
-        enqueue(
-          "TXN",
-          t.id,
-          {
-            id: t.id,
-            user_id: t.user_id,
-            category_id: toId,
-            type: t.type,
-            amount: t.amount,
-            note: t.note,
-            date: t.date,
-          },
-          t,
+        queueItems.push(
+          toMoveQueueItem("TXN", t, toTransactionPayload(t, toId), now),
         );
-        return updated;
+        return { ...t, category_id: toId, version: t.version + 1 };
       });
 
     const movedRecurringTransactions = recurringTransactions
       .filter((t) => !t.is_deleted && t.category_id === fromId)
       .map((t) => {
-        const updated = { ...t, category_id: toId, version: t.version + 1 };
-        // 伺服器 PUT 缺 is_active 時會當成 1，所以已停用的項目一定要帶上，避免被搬移意外啟用
-        enqueue(
-          "RTXN",
-          t.id,
-          {
-            id: t.id,
-            user_id: t.user_id,
-            category_id: toId,
-            type: t.type,
-            amount: t.amount,
-            note: t.note,
-            recurrence_type: t.recurrence_type,
-            recurrence_day: t.recurrence_day,
-            is_active: t.is_active,
-          },
-          t,
+        queueItems.push(
+          toMoveQueueItem(
+            "RTXN",
+            t,
+            toRecurringTransactionPayload(t, toId),
+            now,
+          ),
         );
-        return updated;
+        return { ...t, category_id: toId, version: t.version + 1 };
       });
 
     const movedBudgets = budgets
@@ -446,23 +498,11 @@ export const useCategoryStore = defineStore("category", () => {
         (b) => !b.is_deleted && splitCategoryIds(b.category_ids).includes(fromId),
       )
       .map((b) => {
-        const category_ids = replaceCategoryId(b.category_ids);
-        const updated = { ...b, category_ids, version: b.version + 1 };
-        enqueue(
-          "BGT",
-          b.id,
-          {
-            id: b.id,
-            user_id: b.user_id,
-            name: b.name,
-            type: b.type,
-            goal: b.goal,
-            month_key: b.month_key,
-            category_ids,
-          },
-          b,
+        const category_ids = replaceCategoryId(b.category_ids, fromId, toId);
+        queueItems.push(
+          toMoveQueueItem("BGT", b, toBudgetPayload(b, category_ids), now),
         );
-        return updated;
+        return { ...b, category_ids, version: b.version + 1 };
       });
 
     const movedRecurringBudgets = recurringBudgets
@@ -470,25 +510,16 @@ export const useCategoryStore = defineStore("category", () => {
         (b) => !b.is_deleted && splitCategoryIds(b.category_ids).includes(fromId),
       )
       .map((b) => {
-        const category_ids = replaceCategoryId(b.category_ids);
-        const updated = { ...b, category_ids, version: b.version + 1 };
-        enqueue(
-          "RBGT",
-          b.id,
-          {
-            id: b.id,
-            user_id: b.user_id,
-            name: b.name,
-            type: b.type,
-            goal: b.goal,
-            category_ids,
-            is_active: b.is_active,
-            recurrence_type: b.recurrence_type ?? "MONTHLY",
-            recurrence_day: b.recurrence_day ?? 1,
-          },
-          b,
+        const category_ids = replaceCategoryId(b.category_ids, fromId, toId);
+        queueItems.push(
+          toMoveQueueItem(
+            "RBGT",
+            b,
+            toRecurringBudgetPayload(b, category_ids),
+            now,
+          ),
         );
-        return updated;
+        return { ...b, category_ids, version: b.version + 1 };
       });
 
     if (queueItems.length === 0) return;
