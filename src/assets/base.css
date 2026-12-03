@@ -230,6 +230,34 @@ a {
   cursor: not-allowed;
 }
 
+/* 次要操作（取消、輔助動作），與 primary-btn 同高同圓角 */
+.secondary-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 46px;
+  border: 2px solid var(--border-primary);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary-btn:active:not(:disabled) {
+  background: var(--bg-active);
+}
+
+.secondary-btn:disabled {
+  border-color: var(--text-disabled);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
 /* ListGroup 標題列的文字 */
 .group-title {
   font-size: 16px;

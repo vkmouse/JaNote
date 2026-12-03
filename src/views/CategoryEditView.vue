@@ -8,22 +8,13 @@
     </TopNavigation>
 
     <div class="edit-content page">
-      <!-- 搬移分類：只有編輯頁，資產類不提供 -->
-      <div v-if="canShowMove" class="header-section">
-        <button
-          type="button"
-          class="page-badge move-badge"
-          :disabled="moveDisabledReason !== ''"
-          @click="goToMove"
-        >
-          <span class="page-badge-label">搬移分類</span>
-        </button>
-        <span v-if="moveDisabledReason" class="field-hint">{{ moveDisabledReason }}</span>
-      </div>
-
-      <div class="picker-section">
+      <!-- 三個區塊各自固定高度：圖示（超出時內部捲動）、顏色、名稱與儲存，互相不會推擠 -->
+      <div class="icon-section">
         <div class="field-label">圖示</div>
         <CategoryIconPicker v-model="icon" />
+      </div>
+
+      <div class="color-section">
         <div class="field-label">顏色</div>
         <CategoryColorPicker v-model="color" />
       </div>
@@ -76,7 +67,6 @@ import CategoryIcon from "../components/CategoryIcon.vue";
 import CategoryIconPicker from "../components/CategoryIconPicker.vue";
 import CategoryColorPicker from "../components/CategoryColorPicker.vue";
 import { useUserStore } from "../stores/userStore";
-import { useTransactionStore } from "../stores/transactionStore";
 import { useCategoryStore } from "../stores/categoryStore";
 import { useCategoryPageGuard } from "../composables/useCategoryPageGuard";
 import { ENTRY_TYPE_LABELS } from "../utils/categoryLookup";
@@ -85,7 +75,6 @@ import type { Category, EntryType } from "../types";
 const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
-const transactionStore = useTransactionStore();
 const categoryStore = useCategoryStore();
 const { ensureCanManage, loadCategory } = useCategoryPageGuard();
 
@@ -106,11 +95,6 @@ const color = ref("");
 const nameError = ref("");
 const isSaving = ref(false);
 
-/** 可搬移的資料筆數；null 代表還在查詢 */
-const movableCount = ref<number | null>(null);
-/** 同類型、未刪除的分類數（含自己） */
-const sameTypeCount = ref(0);
-
 const pageTitle = computed(
   () => `${isEditing ? "編輯" : "新增"}${ENTRY_TYPE_LABELS[entryType.value]}分類`,
 );
@@ -124,18 +108,6 @@ const isNameLocked = computed(
 const canSave = computed(
   () => name.value.trim() !== "" && icon.value !== "" && color.value !== "",
 );
-
-const canShowMove = computed(
-  () => isEditing && !!editingCategory.value && entryType.value !== "ASSET",
-);
-
-/** 搬移按鈕停用的原因；空字串代表可用 */
-const moveDisabledReason = computed(() => {
-  if (movableCount.value === null) return "";
-  if (sameTypeCount.value <= 1) return "沒有其他同類型的分類可以搬移";
-  if (movableCount.value === 0) return "沒有可搬移的資料";
-  return "";
-});
 
 async function save(): Promise<void> {
   if (!canSave.value || isSaving.value) return;
@@ -169,11 +141,6 @@ async function save(): Promise<void> {
   }
 }
 
-function goToMove(): void {
-  if (!isEditing || moveDisabledReason.value) return;
-  router.push({ name: "category-move", params: { id: editingId } });
-}
-
 onMounted(async () => {
   if (!(await ensureCanManage())) return;
   if (!isEditing) return;
@@ -185,16 +152,6 @@ onMounted(async () => {
   name.value = found.name;
   icon.value = found.icon ?? "";
   color.value = found.color ?? "";
-
-  sameTypeCount.value = transactionStore.categories.filter(
-    (c) =>
-      c.type === found.type &&
-      !c.is_deleted &&
-      c.user_id === userStore.activeUserId,
-  ).length;
-  if (found.type !== "ASSET") {
-    movableCount.value = (await categoryStore.getUsage(found.id)).movableCount;
-  }
 });
 </script>
 
@@ -215,29 +172,19 @@ onMounted(async () => {
   overflow: hidden;
 }
 
-.header-section {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 12px 0;
-}
-
-.move-badge {
-  padding: 4px 12px;
-  background: var(--bg-card);
-  color: var(--text-primary);
-  border-color: var(--border-primary);
-}
-
-.move-badge:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.picker-section {
-  flex: 1 1 auto;
-  min-height: 0;
+/* 圖示區塊：固定高度的視窗，圖示再多也只在區塊內捲動，不推動下方 */
+.icon-section {
+  flex: 1 1 0;
+  min-height: 120px;
+  max-height: 300px;
   overflow-y: auto;
+  padding: 0 12px 12px;
+  border-bottom: 2px solid var(--border-primary);
+}
+
+/* 顏色區塊：色盤固定 28 色（7 欄 4 列），高度固定不收縮 */
+.color-section {
+  flex-shrink: 0;
   padding: 0 12px 12px;
   border-bottom: 2px solid var(--border-primary);
 }
@@ -249,9 +196,11 @@ onMounted(async () => {
   color: var(--text-secondary);
 }
 
+/* 名稱區塊：預留一行提示／錯誤訊息的高度，訊息出現時不會推動其他區塊 */
 .name-section {
   flex-shrink: 0;
   padding: 8px 16px;
+  min-height: 86px;
   border-bottom: 2px solid var(--border-primary);
 }
 
@@ -291,6 +240,7 @@ onMounted(async () => {
 
 .name-message {
   margin-top: 6px;
+  line-height: 20px;
 }
 
 .field-hint {

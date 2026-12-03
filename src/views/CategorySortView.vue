@@ -7,7 +7,7 @@
       </template>
     </TopNavigation>
 
-    <div class="page-content page">
+    <div class="sort-content page">
       <div v-if="displayList.length > 0" class="category-list">
         <ListGroup>
           <template #header-left>
@@ -26,15 +26,44 @@
           </ListItem>
         </ListGroup>
       </div>
-    </div>
 
-    <CategoryBottomBar
-      sorting
-      :can-move-up="canMoveUp"
-      :can-move-down="canMoveDown"
-      @move="moveSelected"
-      @done="finishSort"
-    />
+      <!-- 底部操作：上移、下移調整選中的分類；取消放棄、確定儲存 -->
+      <div class="bottom-action sort-actions">
+        <div class="action-row">
+          <button
+            type="button"
+            class="secondary-btn"
+            :disabled="!canMoveUp"
+            @click="moveSelected(-1)"
+          >
+            <span class="btn-icon btn-icon--up" v-html="iconChevronDown"></span>
+            上移
+          </button>
+          <button
+            type="button"
+            class="secondary-btn"
+            :disabled="!canMoveDown"
+            @click="moveSelected(1)"
+          >
+            <span class="btn-icon" v-html="iconChevronDown"></span>
+            下移
+          </button>
+        </div>
+        <div class="action-row">
+          <button type="button" class="secondary-btn" @click="cancelSort">
+            取消
+          </button>
+          <button
+            type="button"
+            class="primary-btn"
+            :disabled="isSaving"
+            @click="finishSort"
+          >
+            確定
+          </button>
+        </div>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -43,7 +72,6 @@ import { ref, computed, onMounted, nextTick } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import TopNavigation from "../components/TopNavigation.vue";
 import NavBack from "../components/NavBack.vue";
-import CategoryBottomBar from "../components/CategoryBottomBar.vue";
 import CategoryRow from "../components/CategoryRow.vue";
 import ListGroup from "../components/ListGroup.vue";
 import ListItem from "../components/ListItem.vue";
@@ -52,6 +80,7 @@ import { useTransactionStore } from "../stores/transactionStore";
 import { useCategoryStore } from "../stores/categoryStore";
 import { useCategoryPageGuard } from "../composables/useCategoryPageGuard";
 import { ENTRY_TYPE_LABELS } from "../utils/categoryLookup";
+import { iconChevronDown } from "../utils/icons";
 import type { Category, EntryType } from "../types";
 
 const router = useRouter();
@@ -71,6 +100,7 @@ const typeLabel = computed(() => ENTRY_TYPE_LABELS[entryType.value]);
 const draftIds = ref<string[]>([]);
 /** 進入時的順序，用來判斷有沒有變動 */
 const originalIds = ref<string[]>([]);
+const isSaving = ref(false);
 
 /** 同類型、未刪除的分類（transactionStore 已依 sortOrder、id 排序） */
 const categories = computed(() =>
@@ -122,15 +152,25 @@ async function scrollSelectedIntoView(): Promise<void> {
     ?.scrollIntoView({ block: "nearest" });
 }
 
-async function finishSort(): Promise<void> {
-  if (hasSortChanges.value) {
-    try {
-      await categoryStore.reorderCategories(entryType.value, draftIds.value);
-    } catch (e) {
-      console.error("儲存排序失敗", e);
-    }
-  }
+/** 取消：放棄暫存的順序，直接返回 */
+function cancelSort(): void {
   router.back();
+}
+
+/** 確定：有變動才寫入，然後返回 */
+async function finishSort(): Promise<void> {
+  if (isSaving.value) return;
+  isSaving.value = true;
+  try {
+    if (hasSortChanges.value) {
+      await categoryStore.reorderCategories(entryType.value, draftIds.value);
+    }
+    router.back();
+  } catch (e) {
+    console.error("儲存排序失敗", e);
+  } finally {
+    isSaving.value = false;
+  }
 }
 
 onMounted(async () => {
@@ -149,22 +189,56 @@ onMounted(async () => {
 .category-sort-page {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-}
-
-.page-content {
-  flex: 1;
+  height: 100vh;
   background: var(--bg-page);
-  padding-bottom: calc(120px + env(safe-area-inset-bottom));
+  overflow: hidden;
 }
 
+.sort-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 列表在自己的區塊內捲動，底部操作列固定不動 */
 .category-list {
-  padding: 13px 16px 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 13px 16px 12px;
 }
 
-/* 移動後捲動，避免選中列被固定導覽列、底部操作列遮住 */
+/* 移動後捲動，避免選中列貼在區塊邊緣 */
 .sort-row {
-  scroll-margin-top: 72px;
-  scroll-margin-bottom: calc(120px + env(safe-area-inset-bottom));
+  scroll-margin: 8px 0;
+}
+
+.sort-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 2px solid var(--border-primary);
+  background: var(--bg-page);
+}
+
+.action-row {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-icon {
+  display: flex;
+}
+
+.btn-icon :deep(svg) {
+  width: 20px;
+  height: 20px;
+}
+
+/* 沒有向上的箭頭 SVG，用向下箭頭靜態旋轉 180 度 */
+.btn-icon--up {
+  transform: rotate(180deg);
 }
 </style>

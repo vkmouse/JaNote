@@ -1,40 +1,6 @@
 <template>
   <nav v-show="!drawerOpen" class="category-bottom-bar" aria-label="分類操作">
-    <!-- 排序模式：上移、下移、完成 -->
-    <div v-if="sorting" class="inner">
-      <CapsuleGroup class="sort-capsule">
-        <button
-          type="button"
-          class="capsule-btn capsule-btn--up"
-          :disabled="!canMoveUp"
-          aria-label="上移"
-          @click="emit('move', -1)"
-        >
-          <span class="capsule-icon" v-html="iconChevronDown"></span>
-        </button>
-        <div class="capsule-divider" />
-        <button
-          type="button"
-          class="capsule-btn"
-          :disabled="!canMoveDown"
-          aria-label="下移"
-          @click="emit('move', 1)"
-        >
-          <span class="capsule-icon" v-html="iconChevronDown"></span>
-        </button>
-        <div class="capsule-divider" />
-        <button
-          type="button"
-          class="capsule-btn add-btn"
-          aria-label="完成排序"
-          @click="emit('done')"
-        >
-          <span class="capsule-icon" v-html="iconCheck"></span>
-        </button>
-      </CapsuleGroup>
-    </div>
-
-    <div v-else class="inner">
+    <div class="inner">
       <!-- 佔住記帳頁分頁膠囊的寬高，「＋」才會在同一個位置 -->
       <div class="tab-placeholder" aria-hidden="true" />
       <CapsuleGroup>
@@ -67,27 +33,18 @@
 import { inject } from "vue";
 import type { Ref } from "vue";
 import CapsuleGroup from "./CapsuleGroup.vue";
-import { iconCheck, iconChevronDown } from "../utils/icons";
 
 withDefaults(
   defineProps<{
-    sorting?: boolean;
-    canMoveUp?: boolean;
-    canMoveDown?: boolean;
     addDisabled?: boolean;
   }>(),
   {
-    sorting: false,
-    canMoveUp: false,
-    canMoveDown: false,
     addDisabled: false,
   },
 );
 
 const emit = defineEmits<{
   add: [];
-  move: [delta: -1 | 1];
-  done: [];
 }>();
 
 const drawerOpen = inject<Ref<boolean>>("sideDrawerOpen");
@@ -117,10 +74,6 @@ const drawerOpen = inject<Ref<boolean>>("sideDrawerOpen");
   height: 58px;
 }
 
-.sort-capsule {
-  padding: 4px;
-}
-
 .capsule-btn:disabled {
   color: var(--text-disabled);
   cursor: default;
@@ -129,19 +82,5 @@ const drawerOpen = inject<Ref<boolean>>("sideDrawerOpen");
 .capsule-btn.add-btn--large {
   width: 50px;
   height: 50px;
-}
-
-.capsule-icon {
-  display: flex;
-}
-
-.capsule-icon :deep(svg) {
-  width: 22px;
-  height: 22px;
-}
-
-/* 沒有向上的箭頭 SVG，用向下箭頭靜態旋轉 180 度 */
-.capsule-btn--up .capsule-icon {
-  transform: rotate(180deg);
 }
 </style>
